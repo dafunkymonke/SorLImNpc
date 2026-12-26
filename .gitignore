@@ -1,0 +1,10 @@
+*.cfg
+!config-template/com.jovani.sorllmnpc.cfg
+bin/
+obj/
+*.zip
+*.log
+BepInEx/
+decompiled/
+managed/
+refs/
