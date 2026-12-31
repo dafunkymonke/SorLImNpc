@@ -20,8 +20,10 @@ ollama.com, run `ollama pull qwen3:4b`, keep it running while you
 play. No key needed.
 
 Option B, OpenRouter (cloud, you pay for your own usage): get a key
-from openrouter.ai, launch the game once, then edit
-BepInEx/config/com.jovani.sorllmnpc.cfg and set Type = openrouter,
+from openrouter.ai, then edit the included config at
+BepInEx/config/com.jovani.sorllmnpc.cfg (ships in place, blank key,
+debug off; extracting over an old install overwrites your cfg, so
+back up your key first) and set Type = openrouter,
 your OpenRouterKey, and OpenRouterModel = deepseek/deepseek-chat.
 Never share your cfg after adding a key. There is no shared or
 built-in key; every player uses their own provider.

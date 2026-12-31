@@ -30,15 +30,16 @@ Option A, Ollama (free, local, default):
 
 Option B, OpenRouter (cloud, costs money per reply):
 1. Get an API key from openrouter.ai. You pay for your own usage.
-2. Launch the game once so the config file is created, then edit
+2. Edit the included config at
    BepInEx/config/com.jovani.sorllmnpc.cfg:
    [Provider]
    Type = openrouter
    OpenRouterKey = your key here
    OpenRouterModel = deepseek/deepseek-chat
-3. A blank-key template is included at
-   config-template/com.jovani.sorllmnpc.cfg for reference. Do not
-   share your cfg after adding a key.
+3. The config ships in place with a blank key and debug off.
+   Extract and play. Do not share your cfg after adding a key.
+   Upgrading: extracting overwrites your existing cfg, so back
+   up your key first.
 
 ## What It Does
 - Chat option on NPC interactions, vanilla speech bubbles and menus.
@@ -71,7 +72,8 @@ Option B, OpenRouter (cloud, costs money per reply):
   shift+right-click drops 1. Toggle in config under [QoL].
 
 ## Config
-BepInEx/config/com.jovani.sorllmnpc.cfg, created on first launch.
+BepInEx/config/com.jovani.sorllmnpc.cfg, included in the release
+zip with debug off and a blank key.
 Provider type, OpenRouter key and model, Ollama URL and model,
 player gender, amount dropping.
 Debug features are OFF by default in this release. To re-enable:
