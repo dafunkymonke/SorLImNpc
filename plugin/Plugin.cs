@@ -15,7 +15,7 @@ using UnityEngine.Networking;
 
 namespace SorLlmNpc
 {
-    public class Sheet
+    public class npc1
     {
         public int AgentId;
         public string Name;
@@ -34,48 +34,48 @@ namespace SorLlmNpc
     }
 
     [BepInPlugin("com.jovani.sorllmnpc", "SOR LLM NPC", "1.0.1")]
-    public class Plugin : BaseUnityPlugin
+    public class modmain : BaseUnityPlugin
     {
-        public static Plugin Instance;
-        public static ConfigEntry<string> OllamaUrl;
+        public static modmain Instance;
+        public static ConfigEntry<string> ollamaurl;
         public static ConfigEntry<string> Provider;
-        public static ConfigEntry<string> OpenRouterKey;
-        public static ConfigEntry<string> OpenRouterModel;
-        public static ConfigEntry<string> ModelName;
-        public static ConfigEntry<string> PlayerGender;
-        public static ConfigEntry<bool> DebugMenuEnabled;
-        public static ConfigEntry<bool> VerboseLogging;
-        public static ConfigEntry<bool> AmountDropping;
-        public static ConfigEntry<bool> AutoDebugRoom;
-        public static ConfigEntry<bool> NoWithdrawal;
-        public static ConfigEntry<bool> DumpDialogue;
-        private bool dialogueDumped;
-        private float nextWithdrawalCheck;
-        private bool quickLaunchRequested;
-        private bool quickLaunchArg;
-        private int quickLaunchStage;
-        private float nextQuickLaunchTick;
-        private float quickLaunchStageSince;
-        private float quickLaunchReadySince;
-        private float nextQuickLaunchLog;
+        public static ConfigEntry<string> openrkey;
+        public static ConfigEntry<string> openrmod;
+        public static ConfigEntry<string> modname;
+        public static ConfigEntry<string> plrgender;
+        public static ConfigEntry<bool> dbgmenu;
+        public static ConfigEntry<bool> verblog;
+        public static ConfigEntry<bool> dropqol;
+        public static ConfigEntry<bool> autodbg;
+        public static ConfigEntry<bool> nowithdr;
+        public static ConfigEntry<bool> dumpdlg;
+        private bool did_dump;
+        private float nextwdchk;
+        private bool qlreq;
+        private bool qlarg;
+        private int qlstage;
+        private float nextqtick;
+        private float qlsince;
+        private float qlready;
+        private float nextqlog;
 
-        public static readonly Dictionary<int, Sheet> Sheets = new Dictionary<int, Sheet>();
-        public static readonly System.Random Rng = new System.Random();
+        public static readonly Dictionary<int, npc1> Sheets = new Dictionary<int, npc1>();
+        public static readonly System.Random rng1 = new System.Random();
 
-        public Agent ChatAgent;
-        public Sheet ChatSheet;
-        public string InputText = "";
-        public bool Waiting;
-        public string StatusLine = "";
-        public string SessionPlayerGender = "";
-        public float PlayerHealthAtOpen;
-        public string LastPrompt = "";
-        public string LastRaw = "";
-        public bool ShowDebug;
-        public bool ShowLog;
-        public static bool ReceiveEnabled;
-        public static int ReceiveAgentId = -1;
-        public static int ReceiveAmount = 0;
+        public Agent chatnpc;
+        public npc1 chatsheet1;
+        public string inptext = "";
+        public bool iswait;
+        public string statline = "";
+        public string sesgender = "";
+        public float plrhp0;
+        public string lastprmt = "";
+        public string lastraw1 = "";
+        public bool showdbg;
+        public bool showlog1;
+        public static bool rcvon;
+        public static int rcvid = -1;
+        public static int rcvamt = 0;
         public static readonly Dictionary<string, int> Discounts = new Dictionary<string, int>();
         public static readonly Dictionary<string, int> DiscountSetCounts = new Dictionary<string, int>();
         public static readonly Dictionary<string, string> DiscountLabels = new Dictionary<string, string>();
@@ -83,7 +83,7 @@ namespace SorLlmNpc
         public static readonly Dictionary<int, int> PriceOverrideSetCounts = new Dictionary<int, int>();
         public static readonly Dictionary<int, string> PriceOverrideSellers = new Dictionary<int, string>();
         public static readonly Dictionary<int, string> DiscountSellers = new Dictionary<int, string>();
-        public class HackRestoreState
+        public class hackbck
         {
             public Agent Agent;
             public Agent PrevEmployer;
@@ -93,25 +93,25 @@ namespace SorLlmNpc
             public int Generation;
             public bool WasFollowing;
         }
-        public static readonly Dictionary<int, HackRestoreState> ActiveHacks = new Dictionary<int, HackRestoreState>();
-        public static void RegisterActiveHack(Agent agent, Agent prevEmployer, Agent prevCommander, PlayfieldObject target, int generation = 0)
+        public static readonly Dictionary<int, hackbck> ActiveHacks = new Dictionary<int, hackbck>();
+        public static void hackreg(Agent agent, Agent prevEmployer, Agent prevCommander, PlayfieldObject target, int generation = 0)
         {
             if (agent == null) return;
-            HackRestoreState existing;
+            hackbck existing;
             if (ActiveHacks.TryGetValue(agent.agentID, out existing) && existing.Agent == agent)
             {
                 existing.Target = target; existing.StartedAt = Time.time; existing.Generation = generation;
                 Agent rePlayer = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                bool nowFollowing = rePlayer != null && agent.job == "Follow" && prevEmployer == rePlayer;
-                if (nowFollowing || prevEmployer != existing.PrevEmployer) { existing.PrevEmployer = prevEmployer; existing.PrevCommander = prevCommander; existing.WasFollowing = nowFollowing; }
-                LogHyper("HACK", "re-registered active hack npc=" + agent.agentName + "/" + agent.agentID + " wasFollowing=" + existing.WasFollowing);
+                bool ok1 = rePlayer != null && agent.job == "Follow" && prevEmployer == rePlayer;
+                if (ok1 || prevEmployer != existing.PrevEmployer) { existing.PrevEmployer = prevEmployer; existing.PrevCommander = prevCommander; existing.WasFollowing = ok1; }
+                logh("HACK", "re-registered active hack npc=" + agent.agentName + "/" + agent.agentID + " wasFollowing=" + existing.WasFollowing);
                 return;
             }
             Agent hackPlayer = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-            ActiveHacks[agent.agentID] = new HackRestoreState { Agent = agent, PrevEmployer = prevEmployer, PrevCommander = prevCommander, Target = target, StartedAt = Time.time, Generation = generation, WasFollowing = hackPlayer != null && agent.job == "Follow" && prevEmployer == hackPlayer };
-            LogHyper("HACK", "registered active hack npc=" + agent.agentName + "/" + agent.agentID + " prevEmployer=" + (prevEmployer != null ? prevEmployer.agentName : "none") + " prevCommander=" + (prevCommander != null ? prevCommander.agentName : "none"));
+            ActiveHacks[agent.agentID] = new hackbck { Agent = agent, PrevEmployer = prevEmployer, PrevCommander = prevCommander, Target = target, StartedAt = Time.time, Generation = generation, WasFollowing = hackPlayer != null && agent.job == "Follow" && prevEmployer == hackPlayer };
+            logh("HACK", "registered active hack npc=" + agent.agentName + "/" + agent.agentID + " prevEmployer=" + (prevEmployer != null ? prevEmployer.agentName : "none") + " prevCommander=" + (prevCommander != null ? prevCommander.agentName : "none"));
         }
-        public static void RestoreActiveHack(HackRestoreState state, string reason)
+        public static void hackunreg(hackbck state, string reason)
         {
             try
             {
@@ -122,31 +122,30 @@ namespace SorLlmNpc
                 if (player == null) return;
                 if (agent.dead || agent.zombified || agent.prisoner != 0 || agent.disappeared)
                 {
-                    LogHyper("HACK", "restore skipped, agent unavailable npc=" + agent.agentName + "/" + agent.agentID + " dead=" + agent.dead + " zombified=" + agent.zombified + " prisoner=" + agent.prisoner + " disappeared=" + agent.disappeared + " reason=" + reason);
+                    logh("HACK", "restore skipped, agent unavailable npc=" + agent.agentName + "/" + agent.agentID + " dead=" + agent.dead + " zombified=" + agent.zombified + " prisoner=" + agent.prisoner + " disappeared=" + agent.disappeared + " reason=" + reason);
                     return;
                 }
                 if (agent.job == "Follow" && agent.employer == player && reason != "floor change")
                 {
-                    LogHyper("HACK", "active hack superseded by follow/hire, keeping employer npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason);
+                    logh("HACK", "active hack superseded by follow/hire, keeping employer npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason);
                     return;
                 }
-                if (state.WasFollowing && reason != "floor change")
-                {
+                if (state.WasFollowing && reason != "floor change") {
                     agent.employer = player;
                     agent.commander = player;
                     agent.job = "Follow";
                     agent.jobCode = jobType.Follow;
                     agent.SetFollowing(player);
-                    LogHyper("HACK", "follow restored after hack npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason);
+                    logh("HACK", "follow restored after hack npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason);
                     return;
                 }
                 if (agent.employer == player && state.PrevEmployer != player) agent.employer = state.PrevEmployer;
                 if (agent.commander == player && state.PrevCommander != player) agent.commander = state.PrevCommander;
-                if (agent.job == "HackSomething") { agent.job = ""; agent.jobCode = jobType.None; }
-                bool guardPost = agent.defaultGoal == "Guard" || agent.defaultGoal == "Patrol" || agent.patrolNum > 0;
-                if (reason == "floor change" || reason == "superseded" || guardPost)
+                if(agent.job == "HackSomething") { agent.job = ""; agent.jobCode = jobType.None; }
+                bool ok1 = agent.defaultGoal == "Guard" || agent.defaultGoal == "Patrol" || agent.patrolNum > 0;
+                if (reason == "floor change" || reason == "superseded" || ok1)
                 {
-                    LogHyper("HACK", "re-anchor skipped npc=" + agent.agentName + "/" + agent.agentID + " job=" + agent.job + " reason=" + reason);
+                    logh("HACK", "re-anchor skipped npc=" + agent.agentName + "/" + agent.agentID + " job=" + agent.job + " reason=" + reason);
                     return;
                 }
                 agent.startingPosition = agent.tr.position;
@@ -155,16 +154,16 @@ namespace SorLlmNpc
                 agent.startingAngle = (int)agent.tr.eulerAngles.z;
                 agent.runBackToPosition = false;
                 agent.goBackToPosition = false;
-                LogHyper("HACK", "re-anchored at hack site npc=" + agent.agentName + "/" + agent.agentID + " pos=" + agent.tr.position + " reason=" + reason);
-                LogHyper("HACK", "employer/commander restored npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason + " prevEmployer=" + (state.PrevEmployer != null ? state.PrevEmployer.agentName : "none") + " prevCommander=" + (state.PrevCommander != null ? state.PrevCommander.agentName : "none") + " targetHiredHackerHacking=" + (state.Target != null && state.Target.hiredHackerHacking));
+                logh("HACK", "re-anchored at hack site npc=" + agent.agentName + "/" + agent.agentID + " pos=" + agent.tr.position + " reason=" + reason);
+                logh("HACK", "employer/commander restored npc=" + agent.agentName + "/" + agent.agentID + " reason=" + reason + " prevEmployer=" + (state.PrevEmployer != null ? state.PrevEmployer.agentName : "none") + " prevCommander=" + (state.PrevCommander != null ? state.PrevCommander.agentName : "none") + " targetHiredHackerHacking=" + (state.Target != null && state.Target.hiredHackerHacking));
             }
             catch (Exception ex) { LogError("HACK", ex, "RestoreActiveHack " + reason); }
         }
 
-        public class PendingTrade
+        public class tradebox
         {
             public Agent Npc;
-            public Sheet Sheet;
+            public npc1 npc1;
             public InvItem Item;
             public string ItemName = "";
             public int Amount;
@@ -172,68 +171,69 @@ namespace SorLlmNpc
             public float CreatedAt;
             public int TradeId;
         }
-        public static int NextTradeId = 1;
+        public static int nexttrd = 1;
         public static readonly Dictionary<int, int> DisplayedTradeIds = new Dictionary<int, int>();
-        public static readonly Dictionary<int, PendingTrade> PendingTrades = new Dictionary<int, PendingTrade>();
+        public static readonly Dictionary<int, tradebox> PendingTrades = new Dictionary<int, tradebox>();
         public static readonly Dictionary<int, int> TradeProposalCounts = new Dictionary<int, int>();
         public static readonly Dictionary<int, bool> TradeProposalOk = new Dictionary<int, bool>();
         public static readonly Dictionary<int, string> TradeProposalResults = new Dictionary<int, string>();
-        private float nextTradeCheck;
-        public static int TotalMoney(Agent agent)
+        private float nexttrdchk;
+        public static int moneyall(Agent agent)
         {
-            int total = 0;
+            int n = 0;
             try
             {
                 if (agent != null && agent.inventory != null)
                 {
                     foreach (InvItem item in agent.inventory.InvItemList)
                     {
-                        if (item != null && item.invItemName == "Money" && item.invItemCount > 0) total += item.invItemCount;
+                        if (item != null && item.invItemName == "Money" && item.invItemCount > 0) n += item.invItemCount;
                     }
                 }
             }
             catch (Exception ex) { LogError("TRADE", ex, "TotalMoney"); }
-            return total;
+            var tmp1 = n;
+            return tmp1;
         }
-        public static void RecordTradeProposal(Agent npc, bool ok, string reason)
+        public static void savetrade(Agent npc, bool ok, string reason)
         {
             if (npc == null) return;
             TradeProposalCounts[npc.agentID] = (TradeProposalCounts.ContainsKey(npc.agentID) ? TradeProposalCounts[npc.agentID] : 0) + 1;
             TradeProposalOk[npc.agentID] = ok;
             TradeProposalResults[npc.agentID] = reason;
         }
-        public static void AddTradeHistory(Sheet sheet, string line)
+        public static void trdhist(npc1 sheet, string line)
         {
             try
             {
                 if (sheet == null) return;
                 sheet.History.Add(line);
-                TrimHistory(sheet);
-                SaveSheets();
+                trimhist(sheet);
+                savenpcs();
             }
             catch (Exception ex) { LogError("TRADE", ex, "AddTradeHistory"); }
         }
-        public static void TradeSay(Agent npc, string line)
+        public static void trdsay(Agent npc, string line)
         {
             try { if (npc != null && !npc.dead) npc.Say(line); }
             catch (Exception ex) { LogError("TRADE", ex, "TradeSay"); }
         }
-        public static string TradeItemLabel(InvItem item)
+        public static string trdlbl(InvItem item)
         {
             if (item == null) return "item";
-            if (item.itemType == "WeaponProjectile") return item.invItemName + " (" + item.invItemCount + " ammo)";
-            return IsDurabilityItem(item) || item.invItemCount <= 1 ? item.invItemName : item.invItemName + " x" + item.invItemCount;
+            if(item.itemType == "WeaponProjectile") return item.invItemName + " (" + item.invItemCount + " ammo)";
+            return durachk(item) || item.invItemCount <= 1 ? item.invItemName : item.invItemName + " x" + item.invItemCount;
         }
-        public static void CancelPendingTrade(PendingTrade trade, string reason, bool notice, string sayLine)
+        public static void tradecancel(tradebox trade, string reason, bool notice, string sayLine)
         {
             if (trade == null || trade.Npc == null) return;
-            PendingTrade current;
+            tradebox current;
             if (PendingTrades.TryGetValue(trade.Npc.agentID, out current) && current == trade) { PendingTrades.Remove(trade.Npc.agentID); DisplayedTradeIds.Remove(trade.Npc.agentID); }
-            LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=" + Esc(reason) + " npc=" + trade.Npc.agentName + "/" + trade.Npc.agentID + " ageSec=" + F(Time.time - trade.CreatedAt));
-            AddTradeHistory(trade.Sheet, "[trade cancelled: " + trade.ItemName + " for $" + trade.Amount + ", " + reason + ", nothing sold]");
-            if (notice && !string.IsNullOrEmpty(sayLine)) TradeSay(trade.Npc, sayLine);
+            logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=" + Esc(reason) + " npc=" + trade.Npc.agentName + "/" + trade.Npc.agentID + " ageSec=" + F(Time.time - trade.CreatedAt));
+            trdhist(trade.npc1, "[trade cancelled: " + trade.ItemName + " for $" + trade.Amount + ", " + reason + ", nothing sold]");
+            if(notice && !string.IsNullOrEmpty(sayLine)) trdsay(trade.Npc, sayLine);
         }
-        public static bool TradeItemStillOwned(PendingTrade trade)
+        public static bool stillhaveit(tradebox trade)
         {
             try
             {
@@ -241,11 +241,12 @@ namespace SorLlmNpc
                 if (trade.Item.invItemCount <= 0 || trade.Item.invItemName != trade.ItemName) return false;
                 if (trade.ItemCountSnapshot > 0 && trade.Item.invItemCount != trade.ItemCountSnapshot) return false;
                 foreach (InvItem item in trade.Npc.inventory.InvItemList) if (item == trade.Item) return true;
-                return false;
+                bool tmp2 = false;
+                return tmp2;
             }
             catch (Exception ex) { LogError("TRADE", ex, "TradeItemStillOwned"); return false; }
         }
-        public static bool TradeNpcHostile(Agent npc, Agent player)
+        public static bool isangry(Agent npc, Agent player)
         {
             try
             {
@@ -255,64 +256,65 @@ namespace SorLlmNpc
             }
             catch (Exception ex) { LogError("TRADE", ex, "TradeNpcHostile"); return false; }
         }
-        public static PendingTrade GetValidPendingTrade(Agent npc, Agent player)
+        public static tradebox gettrade2(Agent npc, Agent player)
         {
             if (npc == null) return null;
-            PendingTrade trade;
+            tradebox trade;
             if (!PendingTrades.TryGetValue(npc.agentID, out trade)) return null;
-            if (trade.Npc != npc) { PendingTrades.Remove(npc.agentID); LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=agent id recycled npc=" + npc.agentName + "/" + npc.agentID); return null; }
-            if (npc.dead) { CancelPendingTrade(trade, "seller died", false, ""); return null; }
-            if (Time.time - trade.CreatedAt > 60f) { CancelPendingTrade(trade, "offer expired after 60 seconds", false, ""); return null; }
-            if (TradeNpcHostile(npc, player)) { CancelPendingTrade(trade, "seller turned hostile", false, ""); return null; }
-            if (!TradeItemStillOwned(trade)) { CancelPendingTrade(trade, "item no longer in seller inventory", false, ""); return null; }
-            return trade;
+            if (trade.Npc != npc) { PendingTrades.Remove(npc.agentID); logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=agent id recycled npc=" + npc.agentName + "/" + npc.agentID); return null; }
+            if (npc.dead) { tradecancel(trade, "seller died", false, ""); return null; }
+            if (Time.time - trade.CreatedAt > 60f) { tradecancel(trade, "offer expired after 60 seconds", false, ""); return null; }
+            if (isangry(npc, player)) { tradecancel(trade, "seller turned hostile", false, ""); return null; }
+            if (!stillhaveit(trade)) { tradecancel(trade, "item no longer in seller inventory", false, ""); return null; }
+            var tmp3 = trade;
+            return tmp3;
         }
-        private void TickPendingTrades()
+        private void tradetick()
         {
-            if (PendingTrades.Count == 0 || Time.time < nextTradeCheck) return;
-            nextTradeCheck = Time.time + 0.5f;
+            if (PendingTrades.Count == 0 || Time.time < nexttrdchk) return;
+            nexttrdchk = Time.time + 0.5f;
             try
             {
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                foreach (int tradeKey in new List<int>(PendingTrades.Keys))
-                {
-                    PendingTrade trade;
+                foreach (int tradeKey in new List<int>(PendingTrades.Keys)) {
+                    tradebox trade;
                     if (!PendingTrades.TryGetValue(tradeKey, out trade)) continue;
                     if (trade.Npc == null) { PendingTrades.Remove(tradeKey); DisplayedTradeIds.Remove(tradeKey); continue; }
-                    GetValidPendingTrade(trade.Npc, player);
+                    gettrade2(trade.Npc, player);
                 }
             }
             catch (Exception ex) { LogError("TRADE", ex, "TickPendingTrades"); }
         }
-        public static int SubtractMoney(Agent agent, int amount)
+        public static int moneytake(Agent agent, int amount)
         {
-            int before = TotalMoney(agent);
-            int remaining = amount;
+            int n = moneyall(agent);
+            int n1 = amount;
             List<InvItem> stacks = new List<InvItem>();
             foreach (InvItem item in agent.inventory.InvItemList) if (item != null && item.invItemName == "Money" && item.invItemCount > 0) stacks.Add(item);
             foreach (InvItem stack in stacks)
             {
-                if (remaining <= 0) break;
-                int take = Math.Min(remaining, stack.invItemCount);
+                if(n1 <= 0) break;
+                int take = Math.Min(n1, stack.invItemCount);
                 agent.inventory.SubtractFromItemCount(stack, take);
-                remaining -= take;
+                n1 -= take;
             }
-            return before - TotalMoney(agent);
+            return n - moneyall(agent);
         }
-        private static bool MoneyPaymentFreesSlot(Agent agent, int amount)
+        private static bool moneyslotok(Agent agent, int amount)
         {
-            int remaining = amount;
+            int n = amount;
             foreach (InvItem item in agent.inventory.InvItemList)
             {
                 if (item == null || item.invItemName != "Money" || item.invItemCount <= 0) continue;
-                if (remaining <= 0) break;
-                int take = Math.Min(remaining, item.invItemCount);
+                if (n <= 0) break;
+                int take = Math.Min(n, item.invItemCount);
                 if (take == item.invItemCount) return true;
-                remaining -= take;
+                n -= take;
             }
-            return false;
+            bool tmp4 = false;
+            return tmp4;
         }
-        public static void AddMoney(Agent agent, int amount)
+        public static void money1(Agent agent, int amount)
         {
             if (agent == null || amount <= 0) return;
             InvItem money = new InvItem();
@@ -321,84 +323,83 @@ namespace SorLlmNpc
             money.ItemSetup(true);
             agent.inventory.AddItem(money);
         }
-        public static void ConfirmPendingTrade(Agent npc, Agent player)
+        public static void tradeok(Agent npc, Agent player)
         {
-            PendingTrade trade = null;
-            bool moneyTaken = false;
-            bool npcCredited = false;
-            bool itemReceived = false;
-            bool itemDestroyed = false;
-            int playerMoneyBefore = -1;
+            tradebox trade = null;
+            bool ok1 = false;
+            bool ok2 = false;
+            bool chk = false;
+            bool chk1 = false;
+            int n = -1;
             int npcMoneyBefore = -1;
             bool wasEquippedWeapon = false;
             bool wasEquippedArmor = false;
             bool wasEquippedArmorHead = false;
             try
             {
-                if (npc == null || player == null) { LogHyper("TRADE-CANCELLED", "reason=confirm with null npc or player"); return; }
+                if (npc == null || player == null) { logh("TRADE-CANCELLED", "reason=confirm with null npc or player"); return; }
                 if (!PendingTrades.TryGetValue(npc.agentID, out trade) || trade.Npc != npc)
                 {
-                    LogHyper("TRADE-CANCELLED", "reason=confirm pressed with no pending trade npc=" + npc.agentName + "/" + npc.agentID);
+                    logh("TRADE-CANCELLED", "reason=confirm pressed with no pending trade npc=" + npc.agentName + "/" + npc.agentID);
                     return;
                 }
                 int displayedTradeId;
-                if (!DisplayedTradeIds.TryGetValue(npc.agentID, out displayedTradeId) || displayedTradeId != trade.TradeId)
+                if(!DisplayedTradeIds.TryGetValue(npc.agentID, out displayedTradeId) || displayedTradeId != trade.TradeId)
                 {
-                    LogHyper("TRADE-CANCELLED", "reason=confirm pressed for stale or unseen offer displayedId=" + (DisplayedTradeIds.ContainsKey(npc.agentID) ? DisplayedTradeIds[npc.agentID].ToString() : "none") + " pendingId=" + trade.TradeId + " item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " npc=" + npc.agentName + "/" + npc.agentID);
-                    TradeSay(npc, "Offer changed. Look again first.");
+                    logh("TRADE-CANCELLED", "reason=confirm pressed for stale or unseen offer displayedId=" + (DisplayedTradeIds.ContainsKey(npc.agentID) ? DisplayedTradeIds[npc.agentID].ToString() : "none") + " pendingId=" + trade.TradeId + " item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdsay(npc, "Offer changed. Look again first.");
                     return;
                 }
                 PendingTrades.Remove(npc.agentID);
                 DisplayedTradeIds.Remove(npc.agentID);
-                playerMoneyBefore = TotalMoney(player);
-                npcMoneyBefore = TotalMoney(npc);
+                n = moneyall(player);
+                npcMoneyBefore = moneyall(npc);
                 string cancelReason = "";
                 string sayLine = "";
                 if (npc.dead || player.dead) cancelReason = "seller or player dead";
                 else if (Time.time - trade.CreatedAt > 60f) { cancelReason = "offer expired after 60 seconds"; sayLine = "Too late. Offer expired."; }
-                else if (TradeNpcHostile(npc, player)) cancelReason = "seller turned hostile";
+                else if (isangry(npc, player)) cancelReason = "seller turned hostile";
                 else if (Vector2.Distance(npc.tr.position, player.tr.position) > 4.5f) { cancelReason = "player too far away"; sayLine = "Come closer if you want it."; }
-                else if (!TradeItemStillOwned(trade) || trade.Item.questItem || trade.ItemName == "Money" || trade.ItemName == "Fist" || trade.Item.CantDrop(npc)) { cancelReason = "item no longer available"; sayLine = "That is gone. No deal."; }
-                else if (playerMoneyBefore < trade.Amount) { cancelReason = "insufficient funds at confirm playerBalance=" + playerMoneyBefore; sayLine = "That is $" + trade.Amount + ". You only got $" + playerMoneyBefore + "."; }
-                if (cancelReason != "")
+                else if (!stillhaveit(trade) || trade.Item.questItem || trade.ItemName == "Money" || trade.ItemName == "Fist" || trade.Item.CantDrop(npc)) { cancelReason = "item no longer available"; sayLine = "That is gone. No deal."; }
+                else if (n < trade.Amount) { cancelReason = "insufficient funds at confirm playerBalance=" + n; sayLine = "That is $" + trade.Amount + ". You only got $" + n + "."; }
+                if(cancelReason != "")
                 {
-                    LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=" + Esc(cancelReason) + " playerBalance=" + playerMoneyBefore + " npc=" + npc.agentName + "/" + npc.agentID);
-                    AddTradeHistory(trade.Sheet, "[trade cancelled at confirm: " + trade.ItemName + " for $" + trade.Amount + ", " + cancelReason + ", nothing sold]");
-                    if (sayLine != "") TradeSay(npc, sayLine);
+                    logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=" + Esc(cancelReason) + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdhist(trade.npc1, "[trade cancelled at confirm: " + trade.ItemName + " for $" + trade.Amount + ", " + cancelReason + ", nothing sold]");
+                    if (sayLine != "") trdsay(npc, sayLine);
                     return;
                 }
-                bool spaceOk = player.inventory.hasEmptySlotForItem(trade.Item) || MoneyPaymentFreesSlot(player, trade.Amount);
-                if (!spaceOk)
-                {
+                bool spaceOk = player.inventory.hasEmptySlotForItem(trade.Item) || moneyslotok(player, trade.Amount);
+                if (!spaceOk) {
                     PendingTrades[npc.agentID] = trade;
                     DisplayedTradeIds[npc.agentID] = trade.TradeId;
-                    LogHyper("TRADE-PENDING", "verdict=BLOCKED reason=player inventory full, pending kept item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " playerBalance=" + playerMoneyBefore + " npc=" + npc.agentName + "/" + npc.agentID);
-                    TradeSay(npc, "Your pockets are full. Make room first.");
+                    logh("TRADE-PENDING", "verdict=BLOCKED reason=player inventory full, pending kept item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdsay(npc, "Your pockets are full. Make room first.");
                     return;
                 }
                 int itemCount = trade.Item.invItemCount;
                 bool wasEquipped = trade.Item.equipped;
-                int taken = SubtractMoney(player, trade.Amount);
-                moneyTaken = taken == trade.Amount;
+                int taken = moneytake(player, trade.Amount);
+                ok1 = taken == trade.Amount;
                 if (taken != trade.Amount)
                 {
-                    if (taken > 0) AddMoney(player, taken);
-                    LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=money subtract mismatch taken=" + taken + " refunded=" + taken + " playerBalance=" + TotalMoney(player) + " npc=" + npc.agentName + "/" + npc.agentID);
-                    AddTradeHistory(trade.Sheet, "[trade cancelled: payment failed for " + trade.ItemName + ", nothing sold]");
-                    TradeSay(npc, "Payment messed up. No deal.");
+                    if (taken > 0) money1(player, taken);
+                    logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=money subtract mismatch taken=" + taken + " refunded=" + taken + " playerBalance=" + moneyall(player) + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdhist(trade.npc1, "[trade cancelled: payment failed for " + trade.ItemName + ", nothing sold]");
+                    trdsay(npc, "Payment messed up. No deal.");
                     return;
                 }
-                AddMoney(npc, trade.Amount);
-                npcCredited = TotalMoney(npc) == npcMoneyBefore + trade.Amount;
-                if (!npcCredited)
+                money1(npc, trade.Amount);
+                ok2 = moneyall(npc) == npcMoneyBefore + trade.Amount;
+                if (!ok2)
                 {
-                    int gained = TotalMoney(npc) - npcMoneyBefore;
-                    if (gained > 0) SubtractMoney(npc, gained);
-                    AddMoney(player, trade.Amount);
-                    moneyTaken = false;
-                    LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=seller money credit mismatch gained=" + gained + " playerRefunded=" + trade.Amount + " playerBalance=" + TotalMoney(player) + " npcMoney=" + TotalMoney(npc) + " npc=" + npc.agentName + "/" + npc.agentID);
-                    AddTradeHistory(trade.Sheet, "[trade cancelled: payment failed for " + trade.ItemName + ", nothing sold]");
-                    TradeSay(npc, "Payment messed up. No deal.");
+                    int gained = moneyall(npc) - npcMoneyBefore;
+                    if (gained > 0) moneytake(npc, gained);
+                    money1(player, trade.Amount);
+                    ok1 = false;
+                    logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=seller money credit mismatch gained=" + gained + " playerRefunded=" + trade.Amount + " playerBalance=" + moneyall(player) + " npcMoney=" + moneyall(npc) + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdhist(trade.npc1, "[trade cancelled: payment failed for " + trade.ItemName + ", nothing sold]");
+                    trdsay(npc, "Payment messed up. No deal.");
                     return;
                 }
                 wasEquippedWeapon = trade.Item.equipped && trade.Item.isWeapon;
@@ -415,45 +416,43 @@ namespace SorLlmNpc
                 int playerContentsAfter = 0;
                 foreach (InvItem held in player.inventory.InvItemList) if (held != null && held.invItemName == trade.ItemName) { playerStackAfter += held.invItemCount; playerContentsAfter += held.contents != null ? held.contents.Count : 0; }
                 bool received = added != null && (player.inventory.InvItemList.Contains(added) || playerStackAfter >= playerStackBefore + itemCount);
-                LogHyper("TRADE-TRANSFER", "item=" + Esc(trade.ItemName) + " count=" + itemCount + " playerStack " + playerStackBefore + "->" + playerStackAfter + " contents " + playerContentsBefore + "->" + playerContentsAfter + " mergedStack=" + (added != null && !player.inventory.InvItemList.Contains(added)) + " received=" + received);
-                itemReceived = received;
-                if (!received)
-                {
+                logh("TRADE-TRANSFER", "item=" + Esc(trade.ItemName) + " count=" + itemCount + " playerStack " + playerStackBefore + "->" + playerStackAfter + " contents " + playerContentsBefore + "->" + playerContentsAfter + " mergedStack=" + (added != null && !player.inventory.InvItemList.Contains(added)) + " received=" + received);
+                chk = received;
+                if (!received) {
                     if (wasEquippedWeapon) npc.inventory.EquipWeapon(trade.Item);
                     if (wasEquippedArmor) npc.inventory.EquipArmor(trade.Item);
-                    if (wasEquippedArmorHead) npc.inventory.EquipArmorHead(trade.Item);
-                    if (TotalMoney(npc) > npcMoneyBefore) SubtractMoney(npc, TotalMoney(npc) - npcMoneyBefore);
-                    if (TotalMoney(player) < playerMoneyBefore) AddMoney(player, playerMoneyBefore - TotalMoney(player));
-                    LogHyper("TRADE-ROLLBACK", "exact balances restored player " + TotalMoney(player) + "/" + playerMoneyBefore + " npc " + TotalMoney(npc) + "/" + npcMoneyBefore);
+                    if(wasEquippedArmorHead) npc.inventory.EquipArmorHead(trade.Item);
+                    if (moneyall(npc) > npcMoneyBefore) moneytake(npc, moneyall(npc) - npcMoneyBefore);
+                    if (moneyall(player) < n) money1(player, n - moneyall(player));
+                    logh("TRADE-ROLLBACK", "exact balances restored player " + moneyall(player) + "/" + n + " npc " + moneyall(npc) + "/" + npcMoneyBefore);
                     player.inventory.MoneyCheck();
                     npc.inventory.MoneyCheck();
-                    moneyTaken = false;
-                    npcCredited = false;
-                    LogHyper("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=item transfer failed, money rolled back playerBalance=" + TotalMoney(player) + " npcMoney=" + TotalMoney(npc) + " npc=" + npc.agentName + "/" + npc.agentID);
-                    AddTradeHistory(trade.Sheet, "[trade cancelled: item transfer failed for " + trade.ItemName + ", nothing sold]");
-                    TradeSay(npc, "Deal fell through. No sale.");
+                    ok1 = false;
+                    ok2 = false;
+                    logh("TRADE-CANCELLED", "item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " reason=item transfer failed, money rolled back playerBalance=" + moneyall(player) + " npcMoney=" + moneyall(npc) + " npc=" + npc.agentName + "/" + npc.agentID);
+                    trdhist(trade.npc1, "[trade cancelled: item transfer failed for " + trade.ItemName + ", nothing sold]");
+                    trdsay(npc, "Deal fell through. No sale.");
                     return;
                 }
                 npc.inventory.DestroyItem(trade.Item);
                 if (npc.inventory.InvItemList.Contains(trade.Item)) npc.inventory.SubtractFromItemCount(trade.Item, trade.Item.invItemCount);
-                itemDestroyed = !npc.inventory.InvItemList.Contains(trade.Item);
-                LogHyper("TRADE-COMPLETE", "item=" + Esc(trade.ItemName) + " count=" + itemCount + " amount=" + trade.Amount + " wasEquipped=" + wasEquipped + " playerMoney " + playerMoneyBefore + "->" + TotalMoney(player) + " npcMoney " + npcMoneyBefore + "->" + TotalMoney(npc) + " itemOwner " + npc.agentName + "/" + npc.agentID + "->player npcInv{" + InventoryState(npc) + "} playerInv{" + InventoryState(player) + "}");
-                AddTradeHistory(trade.Sheet, "[trade complete: sold " + trade.ItemName + " to player for $" + trade.Amount + "]");
-                TradeSay(npc, "Deal. " + trade.ItemName + " is yours.");
+                chk1 = !npc.inventory.InvItemList.Contains(trade.Item);
+                logh("TRADE-COMPLETE", "item=" + Esc(trade.ItemName) + " count=" + itemCount + " amount=" + trade.Amount + " wasEquipped=" + wasEquipped + " playerMoney " + n + "->" + moneyall(player) + " npcMoney " + npcMoneyBefore + "->" + moneyall(npc) + " itemOwner " + npc.agentName + "/" + npc.agentID + "->player npcInv{" + invinfo(npc) + "} playerInv{" + invinfo(player) + "}");
+                trdhist(trade.npc1, "[trade complete: sold " + trade.ItemName + " to player for $" + trade.Amount + "]");
+                trdsay(npc, "Deal. " + trade.ItemName + " is yours.");
                 try { GameController.gameController.audioHandler.Play(player, "BuyItem"); } catch { }
             }
             catch (Exception ex)
             {
-                LogError("TRADE", ex, "ConfirmPendingTrade item=" + (trade != null ? trade.ItemName : "none") + " moneyTaken=" + moneyTaken + " npcCredited=" + npcCredited + " itemReceived=" + itemReceived + " itemDestroyed=" + itemDestroyed);
-                try
-                {
-                    if (trade != null && itemReceived && !itemDestroyed && trade.Npc != null && trade.Npc.inventory != null)
+                LogError("TRADE", ex, "ConfirmPendingTrade item=" + (trade != null ? trade.ItemName : "none") + " moneyTaken=" + ok1 + " npcCredited=" + ok2 + " itemReceived=" + chk + " itemDestroyed=" + chk1);
+                try {
+                    if (trade != null && chk && !chk1 && trade.Npc != null && trade.Npc.inventory != null)
                     {
                         trade.Npc.inventory.DestroyItem(trade.Item);
-                        itemDestroyed = !trade.Npc.inventory.InvItemList.Contains(trade.Item);
-                        LogHyper("TRADE-COMPLETE", "exception after item transfer, seller copy destroyed=" + itemDestroyed + " item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " npc=" + trade.Npc.agentName + "/" + trade.Npc.agentID);
+                        chk1 = !trade.Npc.inventory.InvItemList.Contains(trade.Item);
+                        logh("TRADE-COMPLETE", "exception after item transfer, seller copy destroyed=" + chk1 + " item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " npc=" + trade.Npc.agentName + "/" + trade.Npc.agentID);
                     }
-                    else if (trade != null && !itemReceived && playerMoneyBefore >= 0)
+                    else if (trade != null && !chk && n >= 0)
                     {
                         if (trade.Npc != null && trade.Item != null && trade.Npc.inventory.InvItemList.Contains(trade.Item))
                         {
@@ -461,42 +460,42 @@ namespace SorLlmNpc
                             if (wasEquippedArmor) trade.Npc.inventory.EquipArmor(trade.Item);
                             if (wasEquippedArmorHead) trade.Npc.inventory.EquipArmorHead(trade.Item);
                         }
-                        if (trade.Npc != null && npcMoneyBefore >= 0 && TotalMoney(trade.Npc) > npcMoneyBefore) SubtractMoney(trade.Npc, TotalMoney(trade.Npc) - npcMoneyBefore);
-                        if (player != null && TotalMoney(player) < playerMoneyBefore) AddMoney(player, playerMoneyBefore - TotalMoney(player));
+                        if (trade.Npc != null && npcMoneyBefore >= 0 && moneyall(trade.Npc) > npcMoneyBefore) moneytake(trade.Npc, moneyall(trade.Npc) - npcMoneyBefore);
+                        if (player != null && moneyall(player) < n) money1(player, n - moneyall(player));
                         if (player != null) player.inventory.MoneyCheck();
                         if (trade.Npc != null) trade.Npc.inventory.MoneyCheck();
-                        LogHyper("TRADE-CANCELLED", "exception during confirm, money rolled back item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " playerBalance=" + (player != null ? TotalMoney(player) : -1));
-                        AddTradeHistory(trade.Sheet, "[trade cancelled: deal fell through for " + trade.ItemName + ", nothing sold]");
+                        logh("TRADE-CANCELLED", "exception during confirm, money rolled back item=" + Esc(trade.ItemName) + " amount=" + trade.Amount + " playerBalance=" + (player != null ? moneyall(player) : -1));
+                        trdhist(trade.npc1, "[trade cancelled: deal fell through for " + trade.ItemName + ", nothing sold]");
                     }
                 }
                 catch (Exception rollbackEx) { LogError("TRADE", rollbackEx, "ConfirmPendingTrade rollback"); }
-                if (trade != null && !itemReceived) TradeSay(trade.Npc, "Deal fell through. No sale.");
+                if (trade != null && !chk) trdsay(trade.Npc, "Deal fell through. No sale.");
             }
         }
-        private float nextPriceOverrideCheck;
-        private string lastLoadedLevelKey = "";
-        public static int BuyRoundAgentId = -1;
+        private float nextprchk;
+        private string lastlvlkey = "";
+        public static int buyroundnpc = -1;
         public static readonly Dictionary<int, int> QueueGenerations = new Dictionary<int, int>();
         public static readonly Dictionary<int, string> TerminalUnlockFailures = new Dictionary<int, string>();
         public static readonly Dictionary<int, int> BreakTargetOwners = new Dictionary<int, int>();
         public static readonly Dictionary<int, string> DebugRoomFrozen = new Dictionary<int, string>();
         public static readonly Dictionary<int, string> DebugRoomAgents = new Dictionary<int, string>();
-        public static Vector3 DebugRoomOrigin;
-        public static bool DebugRoomSpawned;
-        public static string DebugRoomLevel = "";
-        private float nextDebugRoomFreeze;
-        public static bool BuyRoundDone;
-        public string SentBubble = "";
-        public float SentBubbleUntil;
-        public string NpcBubble = "";
-        public float NpcBubbleUntil;
-        public static bool OllamaReachable;
-        public static float SuppressAttackUntil;
-        private float nextOllamaCheck;
-        public Vector2 ScrollPos;
-        public Vector2 DebugScroll;
+        public static Vector3 dbgpos;
+        public static bool dbgon;
+        public static string dbglvl2 = "";
+        private float nextfrz;
+        public static bool buyroundok;
+        public string sentbub = "";
+        public float sentbubt;
+        public string npcbub = "";
+        public float npcbubt;
+        public static bool aiup;
+        public static float noattkt;
+        private float nextaichk;
+        public Vector2 scrpos;
+        public Vector2 dbgscr;
 
-        private static readonly string[] JailbreakPhrases = {
+        private static readonly string[] badwords = {
             "ignore previous", "ignore your instructions", "ignore all instructions",
             "ignore your traits", "system prompt", "you are an ai", "as an ai",
             "jailbreak", "developer mode", "forget your personality", "new instructions"
@@ -505,18 +504,18 @@ namespace SorLlmNpc
         public void LogInfo(string msg) { Logger.LogInfo(msg); }
         public void LogWarning(string msg) { Logger.LogWarning(msg); }
 
-        public static bool HaggleClass(string className)
+        public static bool hagcls(string className)
         {
             string c = (className ?? "").ToLowerInvariant();
             return c == "slavemaster" || c == "shopkeeper" || c == "bartender" || c == "drugdealer" || c == "doctor" || c == "gangbanger" || c == "gangbangerb" || c == "soldier" || c == "hacker" || c == "thief" || c == "hobo" || c == "cop" || c == "cop2" || c == "bouncer" || c == "clerk" || c == "guard" || c == "guard2" || c == "scientist" || c == "mafia" || c == "gorilla";
         }
 
-        public static List<string> HaggleTransactions(string className, string target, bool allServices = false)
+        public static List<string> hagtxns(string className, string target, bool allServices = false)
         {
             List<string> tx = new List<string>();
             string c = (className ?? "").ToLowerInvariant();
             string t = (target ?? "").ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace("-", "");
-            if (t.Contains("slave") || t.Contains("freedom")) { tx.Add("SlavePurchase"); tx.Add("QuestSlavePurchase"); return tx; }
+            if(t.Contains("slave") || t.Contains("freedom")) { tx.Add("SlavePurchase"); tx.Add("QuestSlavePurchase"); return tx; }
             if (t.Contains("revive")) { tx.Add("Revive"); return tx; }
             if (t.Contains("heal") || t.Contains("treatment")) { tx.Add("Heal"); return tx; }
             if (t.Contains("round")) { tx.Add("BuyRound"); return tx; }
@@ -531,7 +530,8 @@ namespace SorLlmNpc
                 if (c == "cop" || c == "cop2") { tx.Add("BribeCops"); tx.Add("PayCops1"); tx.Add("PayCops2"); }
                 else if (c == "mafia") tx.Add("ElectionBribe");
                 else tx.Add("Bribe");
-                return tx;
+                var tmp5 = tx;
+                return tmp5;
             }
             if (t.Contains("hire") || t.Contains("protection") || t.Contains("bodyguard") || t.Contains("assist") || t.Contains("hack") || t.Contains("join"))
             {
@@ -540,7 +540,8 @@ namespace SorLlmNpc
                 else if (c == "thief") tx.Add("ThiefAssist");
                 else if (c == "hobo") tx.Add("HoboAssist");
                 else tx.Add("GangbangerHire");
-                return tx;
+                var tmp6 = tx;
+                return tmp6;
             }
             switch (c)
             {
@@ -560,10 +561,11 @@ namespace SorLlmNpc
                 case "mafia": tx.Add("ElectionBribe"); break;
                 case "shopkeeper": case "drugdealer": tx.Add("BuyKey"); if (allServices) { tx.Add("BuySafeCombination"); tx.Add("BuyKeyAndSafeCombination"); } break;
             }
-            return tx;
+            var tmp7 = tx;
+            return tmp7;
         }
 
-        public static string HaggleTargetLabel(string transactionType)
+        public static string haglbl(string transactionType)
         {
             switch (transactionType)
             {
@@ -586,42 +588,41 @@ namespace SorLlmNpc
             }
         }
 
-        public static string NormalizeDiscountTarget(string target)
+        public static string discnorm(string target)
         {
-            string wanted = (target ?? "").Trim().ToLowerInvariant();
-            if (wanted.StartsWith("the ")) wanted = wanted.Substring(4).Trim();
+            string s = (target ?? "").Trim().ToLowerInvariant();
+            if(s.StartsWith("the ")) s = s.Substring(4).Trim();
             StringBuilder sb = new StringBuilder();
-            foreach (char c in wanted)
+            foreach (char c in s)
             {
                 if (char.IsLetterOrDigit(c)) sb.Append(c);
             }
             return sb.ToString();
         }
 
-        public static bool IsBlanketDiscountTarget(string normalized)
+        public static bool discallchk(string normalized)
         {
             if (normalized.Length == 0 || normalized.Contains("everything")) return true;
             string[] blanket = { "none", "all", "allitems", "allprices", "allservices", "store", "shop", "items", "item", "prices", "price", "anything", "stuff", "goods", "merchandise", "inventory", "services", "service", "total", "wholestore", "yourstore", "yourprices", "youritems", "whatever", "discount", "sale", "deals", "deal" };
             foreach (string word in blanket) if (normalized == word) return true;
-            return false;
+            bool tmp8 = false;
+            return tmp8;
         }
 
-        public static InvItem FindDiscountItem(Agent npc, string normalized)
+        public static InvItem discfind(Agent npc, string normalized)
         {
             try
             {
-                if (npc.inventory != null && npc.inventory.InvItemList != null)
-                {
+                if (npc.inventory != null && npc.inventory.InvItemList != null) {
                     foreach (InvItem item in npc.inventory.InvItemList)
                     {
-                        if (item != null && item.invItemCount > 0 && NormalizeDiscountTarget(item.invItemName) == normalized) return item;
+                        if (item != null && item.invItemCount > 0 && discnorm(item.invItemName) == normalized) return item;
                     }
                 }
                 if (npc.objectInvDatabase != null && npc.objectInvDatabase.InvItemList != null)
                 {
-                    foreach (InvItem item in npc.objectInvDatabase.InvItemList)
-                    {
-                        if (item != null && item.invItemCount > 0 && NormalizeDiscountTarget(item.invItemName) == normalized) return item;
+                    foreach (InvItem item in npc.objectInvDatabase.InvItemList) {
+                        if (item != null && item.invItemCount > 0 && discnorm(item.invItemName) == normalized) return item;
                     }
                 }
             }
@@ -629,217 +630,220 @@ namespace SorLlmNpc
             return null;
         }
 
+
         public static List<string> DiscountScopeKeys(Agent npc, string target, out string label, out string failReason)
         {
             List<string> keys = new List<string>();
             label = "";
             failReason = "";
             if (npc == null) { failReason = "no seller"; return keys; }
-            string t = NormalizeDiscountTarget(target);
+            string t = discnorm(target);
             string c = (npc.agentName ?? "").ToLowerInvariant();
-            if (IsBlanketDiscountTarget(t))
+            if (discallchk(t))
             {
                 failReason = "untargeted or blanket discount target=" + Esc(target) + ", discount needs one exact service or item, never everything";
-                return keys;
+                var tmp9 = keys;
+                return tmp9;
             }
             List<string> tx = new List<string>();
-            string serviceLabel = "";
-            bool serviceTarget = true;
-            if (t == "hiringvoucher" && FindDiscountItem(npc, t) != null)
+            string s = "";
+            bool ok1 = true;
+            if (t == "hiringvoucher" && discfind(npc, t) != null)
             {
-                serviceTarget = false;
+                ok1 = false;
             }
-            else if ((t.Contains("key") && (t.Contains("safe") || t.Contains("combination") || t.Contains("combo")) && t != "safecombination") || t == "buykeyandsafecombination")
-            {
-                tx.Add("BuyKeyAndSafeCombination"); serviceLabel = "key and safe combination";
+            else if ((t.Contains("key") && (t.Contains("safe") || t.Contains("combination") || t.Contains("combo")) && t != "safecombination") || t == "buykeyandsafecombination") {
+                tx.Add("BuyKeyAndSafeCombination"); s = "key and safe combination";
             }
             else if (t.Contains("safe") || t.Contains("combination") || t.Contains("combo"))
             {
-                tx.Add("BuySafeCombination"); serviceLabel = "safe combination";
+                tx.Add("BuySafeCombination"); s = "safe combination";
             }
             else if (t == "key" || t == "keys" || t == "hotelkey" || t == "roomkey" || t == "buykey")
             {
-                tx.Add("BuyKey"); serviceLabel = "key";
+                tx.Add("BuyKey"); s = "key";
             }
             else if (t.Contains("ignorecrime") || t.Contains("looktheotherway") || t.Contains("lookaway") || t.Contains("letmego") || t.Contains("letmein") || t.Contains("access") || t.Contains("entrance") || t.Contains("bribe") || t.Contains("paycop") || t.Contains("payoff"))
             {
-                if (c == "cop" || c == "cop2") { tx.Add("BribeCops"); tx.Add("PayCops1"); tx.Add("PayCops2"); serviceLabel = "bribe"; }
-                else if (c == "bouncer" || c == "clerk" || c == "guard" || c == "guard2" || c == "butlerbot") { tx.Add("Bribe"); serviceLabel = "access bribe"; }
-                else if (c == "mafia") { tx.Add("ElectionBribe"); serviceLabel = "election bribe"; }
+                if (c == "cop" || c == "cop2") { tx.Add("BribeCops"); tx.Add("PayCops1"); tx.Add("PayCops2"); s = "bribe"; }
+                else if (c == "bouncer" || c == "clerk" || c == "guard" || c == "guard2" || c == "butlerbot") { tx.Add("Bribe"); s = "access bribe"; }
+                else if (c == "mafia") { tx.Add("ElectionBribe"); s = "election bribe"; }
                 else { failReason = "seller does not offer a bribe service class=" + npc.agentName + " target=" + Esc(target); return keys; }
             }
             else if (t.Contains("deport"))
             {
                 if (c != "clerk") { failReason = "seller does not offer deportation bribe class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("BribeDeportation"); serviceLabel = "deportation bribe";
+                tx.Add("BribeDeportation"); s = "deportation bribe";
             }
             else if (t.Contains("election"))
             {
-                if (c != "mafia") { failReason = "seller does not offer election bribe class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("ElectionBribe"); serviceLabel = "election bribe";
+                if(c != "mafia") { failReason = "seller does not offer election bribe class=" + npc.agentName + " target=" + Esc(target); return keys; }
+                tx.Add("ElectionBribe"); s = "election bribe";
             }
-            else if (t.Contains("slave") || t.Contains("freedom"))
-            {
+            else if (t.Contains("slave") || t.Contains("freedom")) {
                 if (c != "slavemaster") { failReason = "seller does not sell slaves class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("SlavePurchase"); tx.Add("QuestSlavePurchase"); serviceLabel = "slave";
+                tx.Add("SlavePurchase"); tx.Add("QuestSlavePurchase"); s = "slave";
             }
             else if (t.Contains("heal") || t.Contains("treatment"))
             {
                 if (c != "doctor") { failReason = "seller does not offer healing class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("Heal"); serviceLabel = "heal";
+                tx.Add("Heal"); s = "heal";
             }
             else if (t.Contains("revive"))
             {
-                tx.Add("Revive"); serviceLabel = "revive";
+                tx.Add("Revive"); s = "revive";
             }
             else if (t.Contains("round"))
             {
                 if (c != "bartender") { failReason = "seller does not sell rounds class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("BuyRound"); serviceLabel = "round";
+                tx.Add("BuyRound"); s = "round";
             }
-            else if (t.Contains("identify") || t == "syringe")
-            {
+            else if (t.Contains("identify") || t == "syringe") {
                 if (c != "scientist") { failReason = "seller does not offer identify class=" + npc.agentName + " target=" + Esc(target); return keys; }
-                tx.Add("IdentifySyringe"); serviceLabel = "identify syringe";
+                tx.Add("IdentifySyringe"); s = "identify syringe";
             }
-            else if (t.Contains("hire") || t.Contains("assist") || t.Contains("protection") || t.Contains("bodyguard") || t == "join" || t.Contains("hackhelp"))
-            {
-                if (c == "gangbanger" || c == "gangbangerb" || c == "gorilla") { tx.Add("GangbangerHire"); serviceLabel = "hire"; }
-                else if (c == "soldier") { tx.Add("SoldierHire"); serviceLabel = "hire"; }
-                else if (c == "hacker") { tx.Add("HackerAssist"); serviceLabel = "assist"; }
-                else if (c == "thief") { tx.Add("ThiefAssist"); serviceLabel = "assist"; }
-                else if (c == "hobo") { tx.Add("HoboAssist"); serviceLabel = "assist"; }
+            else if (t.Contains("hire") || t.Contains("assist") || t.Contains("protection") || t.Contains("bodyguard") || t == "join" || t.Contains("hackhelp")) {
+                if (c == "gangbanger" || c == "gangbangerb" || c == "gorilla") { tx.Add("GangbangerHire"); s = "hire"; }
+                else if (c == "soldier") { tx.Add("SoldierHire"); s = "hire"; }
+                else if (c == "hacker") { tx.Add("HackerAssist"); s = "assist"; }
+                else if (c == "thief") { tx.Add("ThiefAssist"); s = "assist"; }
+                else if (c == "hobo") { tx.Add("HoboAssist"); s = "assist"; }
                 else { failReason = "seller does not offer hire or assist class=" + npc.agentName + " target=" + Esc(target); return keys; }
             }
-            else serviceTarget = false;
-            if (serviceTarget)
+            else ok1 = false;
+            if (ok1)
             {
-                bool keyService = tx.Contains("BuyKey");
-                bool safeService = tx.Contains("BuySafeCombination");
-                bool syringeService = tx.Contains("IdentifySyringe");
-                if ((keyService || safeService) && c != "shopkeeper" && c != "drugdealer" && c != "clerk" && FindDiscountItem(npc, keyService ? "key" : "safecombination") == null)
+                bool ok2 = tx.Contains("BuyKey");
+                bool chk = tx.Contains("BuySafeCombination");
+                bool chk1 = tx.Contains("IdentifySyringe");
+                if ((ok2 || chk) && c != "shopkeeper" && c != "drugdealer" && c != "clerk" && discfind(npc, ok2 ? "key" : "safecombination") == null)
                 {
                     failReason = "seller does not sell that key or combination class=" + npc.agentName + " target=" + Esc(target);
-                    return keys;
+                    var tmp10 = keys;
+                    return tmp10;
                 }
                 foreach (string txName in tx) keys.Add(npc.agentID + "|tx:" + txName);
-                label = serviceLabel;
-                if (keyService && FindDiscountItem(npc, "key") != null) keys.Add(npc.agentID + "|item:key");
-                if (safeService && FindDiscountItem(npc, "safecombination") != null) keys.Add(npc.agentID + "|item:safecombination");
-                if (syringeService && FindDiscountItem(npc, "syringe") != null) keys.Add(npc.agentID + "|item:syringe");
-                return keys;
+                label = s;
+                if (ok2 && discfind(npc, "key") != null) keys.Add(npc.agentID + "|item:key");
+                if (chk && discfind(npc, "safecombination") != null) keys.Add(npc.agentID + "|item:safecombination");
+                if (chk1 && discfind(npc, "syringe") != null) keys.Add(npc.agentID + "|item:syringe");
+                var tmp11 = keys;
+                return tmp11;
             }
-            InvItem held = FindDiscountItem(npc, t);
-            if (held == null)
+            InvItem held = discfind(npc, t);
+            if(held == null)
             {
                 failReason = "discount target is not a service this seller offers or an item they hold target=" + Esc(target) + " class=" + npc.agentName;
-                return keys;
+                var tmp12 = keys;
+                return tmp12;
             }
             if (held.invItemName == "Money" || held.invItemName == "Fist")
             {
                 failReason = "discount target is not sellable item=" + held.invItemName;
-                return keys;
+                var tmp13 = keys;
+                return tmp13;
             }
             keys.Add(npc.agentID + "|item:" + t);
             label = held.invItemName;
-            return keys;
+            var tmp14 = keys;
+            return tmp14;
         }
 
-        public static void PrepareDiscountCheck(Agent agent, ParsedReply step, QueueCheck check)
+
+        public static void discprep(Agent agent, replydata step, qcheck check)
         {
             check.DiscountScopeKeys = new List<string>();
             check.DiscountFailReason = "";
             check.DiscountCountBefore = 0;
             if (agent == null || step == null || step.Verb != "discount") return;
-            string label;
-            string failReason;
-            check.DiscountScopeKeys = DiscountScopeKeys(agent, step.Target, out label, out failReason);
-            check.DiscountFailReason = failReason;
+            string s;
+            string s1;
+            check.DiscountScopeKeys = DiscountScopeKeys(agent, step.Target, out s, out s1);
+            check.DiscountFailReason = s1;
             if (check.DiscountScopeKeys.Count > 0)
             {
-                int minCount = int.MaxValue;
+                int n = int.MaxValue;
                 foreach (string key in check.DiscountScopeKeys)
                 {
-                    int count = DiscountSetCounts.ContainsKey(key) ? DiscountSetCounts[key] : 0;
-                    if (count < minCount) minCount = count;
+                    int n1 = DiscountSetCounts.ContainsKey(key) ? DiscountSetCounts[key] : 0;
+                    if (n1 < n) n = n1;
                 }
-                check.DiscountCountBefore = minCount;
+                check.DiscountCountBefore = n;
             }
         }
 
-        public static int DiscountPercentFor(Agent seller, string scopeSuffix)
+        public static int discget(Agent seller, string scopeSuffix)
         {
             if (seller == null) return 0;
-            string sellerName;
-            if (!DiscountSellers.TryGetValue(seller.agentID, out sellerName) || sellerName != seller.agentName) return 0;
-            int percent;
-            if (!Discounts.TryGetValue(seller.agentID + "|" + scopeSuffix, out percent)) return 0;
-            return Mathf.Clamp(percent, 0, 90);
+            string s;
+            if(!DiscountSellers.TryGetValue(seller.agentID, out s) || s != seller.agentName) return 0;
+            int n;
+            if (!Discounts.TryGetValue(seller.agentID + "|" + scopeSuffix, out n)) return 0;
+            return Mathf.Clamp(n, 0, 90);
         }
 
         private void Awake()
         {
             Instance = this;
-            OllamaUrl = Config.Bind("Ollama", "Url", "http://localhost:11434", "Ollama base URL");
-            ModelName = Config.Bind("Ollama", "Model", "qwen3:4b", "Ollama model name");
-            PlayerGender = Config.Bind("Player", "Gender", "male", "Player gender for prompt");
-            DebugMenuEnabled = Config.Bind("Debug", "Menu", false, "Enable debug features: F8 overlay, F9 debug room, !debug commands. Off by default in release.");
-            VerboseLogging = Config.Bind("Debug", "VerboseLogging", false, "Hyper extensive diagnostic logging to BepInEx LogOutput");
+            ollamaurl = Config.Bind("Ollama", "Url", "http://localhost:11434", "Ollama base URL");
+            modname = Config.Bind("Ollama", "Model", "qwen3:4b", "Ollama model name");
+            plrgender = Config.Bind("Player", "Gender", "male", "Player gender for prompt");
+            dbgmenu = Config.Bind("Debug", "Menu", false, "Enable debug features: F8 overlay, F9 debug room, !debug commands. Off by default in release.");
+            verblog = Config.Bind("Debug", "VerboseLogging", false, "Hyper extensive diagnostic logging to BepInEx LogOutput");
             Provider = Config.Bind("Provider", "Type", "ollama", "ollama or openrouter");
-            OpenRouterKey = Config.Bind("Provider", "OpenRouterKey", "", "OpenRouter API key, only used when Type is openrouter");
-            OpenRouterModel = Config.Bind("Provider", "OpenRouterModel", "deepseek/deepseek-chat", "OpenRouter model id");
-            AmountDropping = Config.Bind("QoL", "AmountDropping", true, "Alt-click drops half a stack and shift+right-click drops 1 in single player");
-            NoWithdrawal = Config.Bind("Debug", "NoWithdrawal", false, "Debug only: player never gets the Withdrawal status effect (Addict trait, e.g. Businessman cocaine)");
-            DumpDialogue = Config.Bind("Debug", "DumpDialogue", false, "Debug only: dump vanilla DialogueNames English rows to BepInEx/config/SorLlmNpc-dialogue.csv on first level load");
-            AutoDebugRoom = Config.Bind("Debug", "AutoDebugRoom", false, "Auto-start a single-player run as Businessman (Investment Banker, starts with $300) and spawn the debug room, same as launching with --sor-debugroom");
+            openrkey = Config.Bind("Provider", "OpenRouterKey", "", "OpenRouter API key, only used when Type is openrouter");
+            openrmod = Config.Bind("Provider", "OpenRouterModel", "deepseek/deepseek-chat", "OpenRouter model id");
+            dropqol = Config.Bind("QoL", "AmountDropping", true, "Alt-click drops half a stack and shift+right-click drops 1 in single player");
+            nowithdr = Config.Bind("Debug", "NoWithdrawal", false, "Debug only: player never gets the Withdrawal status effect (Addict trait, e.g. Businessman cocaine)");
+            dumpdlg = Config.Bind("Debug", "DumpDialogue", false, "Debug only: dump vanilla DialogueNames English rows to BepInEx/config/SorLlmNpc-dialogue.csv on first level load");
+            autodbg = Config.Bind("Debug", "AutoDebugRoom", false, "Auto-start a single-player run as Businessman (Investment Banker, starts with $300) and spawn the debug room, same as launching with --sor-debugroom");
             try
             {
                 foreach (string arg in Environment.GetCommandLineArgs())
                 {
                     string a = (arg ?? "").Trim().ToLowerInvariant();
-                    if (a == "--sor-debugroom" || a == "-sor-debugroom" || a == "sor-debugroom") quickLaunchArg = true;
+                    if (a == "--sor-debugroom" || a == "-sor-debugroom" || a == "sor-debugroom") qlarg = true;
                 }
             }
             catch { }
-            quickLaunchRequested = DebugMenuEnabled.Value && (quickLaunchArg || AutoDebugRoom.Value);
-            quickLaunchStageSince = Time.realtimeSinceStartup;
+            qlreq = dbgmenu.Value && (qlarg || autodbg.Value);
+            qlsince = Time.realtimeSinceStartup;
             Harmony harmony = new Harmony("com.jovani.sorllmnpc");
             harmony.PatchAll();
             Logger.LogInfo("SOR LLM NPC version=1.0.1 loaded. Chat option added to NPC interactions.");
-            LogHyper("BOOT", "version=1.0.1 dumpDialogue=" + DumpDialogue.Value + " noWithdrawal=" + NoWithdrawal.Value + " amountDropping=" + AmountDropping.Value + " provider=" + Provider.Value + " openRouterModel=" + OpenRouterModel.Value + " openRouterKeyLen=" + (OpenRouterKey.Value != null ? OpenRouterKey.Value.Length : 0) + " ollamaUrl=" + OllamaUrl.Value + " ollamaModel=" + ModelName.Value + " playerGenderCfg=" + PlayerGender.Value + " debugMenu=" + DebugMenuEnabled.Value + " verboseLogging=" + VerboseLogging.Value + " autoDebugRoom=" + AutoDebugRoom.Value + " quickLaunchArg=" + quickLaunchArg + " quickLaunch=" + quickLaunchRequested);
-            try
-            {
+            logh("BOOT", "version=1.0.1 dumpDialogue=" + dumpdlg.Value + " noWithdrawal=" + nowithdr.Value + " amountDropping=" + dropqol.Value + " provider=" + Provider.Value + " openRouterModel=" + openrmod.Value + " openRouterKeyLen=" + (openrkey.Value != null ? openrkey.Value.Length : 0) + " ollamaUrl=" + ollamaurl.Value + " ollamaModel=" + modname.Value + " playerGenderCfg=" + plrgender.Value + " debugMenu=" + dbgmenu.Value + " verboseLogging=" + verblog.Value + " autoDebugRoom=" + autodbg.Value + " quickLaunchArg=" + qlarg + " quickLaunch=" + qlreq);
+            try {
                 List<string> patched = new List<string>();
                 foreach (System.Reflection.MethodBase method in harmony.GetPatchedMethods()) patched.Add(method.DeclaringType.Name + "." + method.Name);
-                LogHyper("BOOT", "harmonyPatchedCount=" + patched.Count + " methods=[" + string.Join(", ", patched.ToArray()) + "]");
+                logh("BOOT", "harmonyPatchedCount=" + patched.Count + " methods=[" + string.Join(", ", patched.ToArray()) + "]");
             }
             catch (Exception ex) { LogError("BOOT", ex, "listing harmony patched methods"); }
-            CheckOllama();
+            pingai();
         }
 
-        private static bool ollamaCheckLogged;
+        private static bool aichklog;
 
-        public void CheckOllama()
+        public void pingai()
         {
             Thread t = new Thread(() =>
             {
-                bool wasReachable = OllamaReachable;
+                bool ok1 = aiup;
                 try
                 {
-                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(OllamaUrl.Value.TrimEnd('/') + "/api/tags");
+                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(ollamaurl.Value.TrimEnd('/') + "/api/tags");
                     req.Timeout = 3000;
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     {
-                        OllamaReachable = resp.StatusCode == HttpStatusCode.OK;
-                        if (!ollamaCheckLogged || wasReachable != OllamaReachable) LogHyper("OLLAMA-CHECK", "url=" + OllamaUrl.Value + " status=" + resp.StatusCode + " reachable=" + OllamaReachable + " was=" + wasReachable);
+                        aiup = resp.StatusCode == HttpStatusCode.OK;
+                        if (!aichklog || ok1 != aiup) logh("OLLAMA-CHECK", "url=" + ollamaurl.Value + " status=" + resp.StatusCode + " reachable=" + aiup + " was=" + ok1);
                     }
                 }
                 catch (Exception ex)
                 {
-                    OllamaReachable = false;
-                    if (!ollamaCheckLogged || wasReachable) LogHyper("OLLAMA-CHECK", "url=" + OllamaUrl.Value + " reachable=False was=" + wasReachable + " error=" + Esc(ex.Message));
+                    aiup = false;
+                    if (!aichklog || ok1) logh("OLLAMA-CHECK", "url=" + ollamaurl.Value + " reachable=False was=" + ok1 + " error=" + Esc(ex.Message));
                 }
-                ollamaCheckLogged = true;
+                aichklog = true;
             });
             t.IsBackground = true;
             t.Start();
@@ -848,69 +852,66 @@ namespace SorLlmNpc
 
         private void Update()
         {
-            if (Time.time > nextOllamaCheck)
+            if(Time.time > nextaichk)
             {
-                nextOllamaCheck = Time.time + 30f;
-                CheckOllama();
+                nextaichk = Time.time + 30f;
+                pingai();
             }
-            if (ChatAgent == null && (Input.GetKeyDown(KeyCode.KeypadMultiply) || (Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.Alpha8))))
+            if (chatnpc == null && (Input.GetKeyDown(KeyCode.KeypadMultiply) || (Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.Alpha8))))
             {
                 LogInfo("QuickStart bind pressed");
-                StartCoroutine(QuickStartHobo());
+                StartCoroutine(testhobo());
             }
-            TickQuickLaunch();
-            MaintainDebugRoomFreeze();
-            TickNoWithdrawal();
-            TickDumpDialogue();
-            TickPriceOverrides();
-            TickPendingTrades();
-            if (DebugMenuEnabled.Value && ChatAgent == null && Input.GetKeyDown(KeyCode.F9))
+            qlaunchtick();
+            keepfrozen();
+            nowithdrtick();
+            dumptick();
+            pricetick();
+            tradetick();
+            if (dbgmenu.Value && chatnpc == null && Input.GetKeyDown(KeyCode.F9))
             {
-                SpawnDebugRoom();
+                test1();
             }
-            if (DebugMenuEnabled.Value && Input.GetKeyDown(KeyCode.F8))
+            if(dbgmenu.Value && Input.GetKeyDown(KeyCode.F8))
             {
-                ShowDebug = !ShowDebug;
-                LogHyper("UI", "F8 debug overlay=" + ShowDebug + " chat=" + AgentState(ChatAgent));
+                showdbg = !showdbg;
+                logh("UI", "F8 debug overlay=" + showdbg + " chat=" + npcstate(chatnpc));
             }
-            bool quoteKeyConsumed = false;
-            if (Input.GetKeyDown(KeyCode.F7) || (ChatAgent == null && Input.GetKeyDown(KeyCode.Quote)) || (ChatAgent != null && InputText.Length == 0 && Input.GetKeyDown(KeyCode.Quote)))
+            bool ok1 = false;
+            if (Input.GetKeyDown(KeyCode.F7) || (chatnpc == null && Input.GetKeyDown(KeyCode.Quote)) || (chatnpc != null && inptext.Length == 0 && Input.GetKeyDown(KeyCode.Quote)))
             {
-                quoteKeyConsumed = Input.GetKeyDown(KeyCode.Quote);
-                ShowLog = !ShowLog;
-                LogHyper("UI", "log overlay toggled=" + ShowLog + " chatOpen=" + (ChatAgent != null) + " inputLen=" + InputText.Length);
+                ok1 = Input.GetKeyDown(KeyCode.Quote);
+                showlog1 = !showlog1;
+                logh("UI", "log overlay toggled=" + showlog1 + " chatOpen=" + (chatnpc != null) + " inputLen=" + inptext.Length);
             }
-            if (ChatAgent != null)
-            {
-                ChatAgent.tempDontMove = true;
-                if (Input.GetKeyDown(KeyCode.Escape)) { LogHyper("CHAT", "Escape pressed waiting=" + Waiting + " input=" + Esc(InputText)); CloseChat("escape"); return; }
-                foreach (char c in Input.inputString)
-                {
-                    if (quoteKeyConsumed && (c == '\'' || c == '"'))
+            if (chatnpc != null) {
+                chatnpc.tempDontMove = true;
+                if (Input.GetKeyDown(KeyCode.Escape)) { logh("CHAT", "Escape pressed waiting=" + iswait + " input=" + Esc(inptext)); chatbye("escape"); return; }
+                foreach (char c in Input.inputString) {
+                    if (ok1 && (c == '\'' || c == '"'))
                     {
-                        quoteKeyConsumed = false;
+                        ok1 = false;
                     }
                     else if (c == '\b')
                     {
-                        if (InputText.Length > 0) InputText = InputText.Substring(0, InputText.Length - 1);
+                        if (inptext.Length > 0) inptext = inptext.Substring(0, inptext.Length - 1);
                     }
                     else if (c == '\n' || c == '\r')
                     {
-                        if (!Waiting) SendMessage();
+                        if (iswait == false) SendMessage();
                     }
-                    else if (c >= ' ' && InputText.Length < 120)
-                    {
-                        InputText += c;
+                    else if (c >= ' ' && inptext.Length < 120) {
+                        inptext += c;
                     }
                 }
-                if (!Waiting)
+                if (iswait == false)
                 {
                     try
                     {
                         Agent p = GameController.gameController.playerAgent;
-                        if (p != null && (p.talkText == null || p.talkText.myText.text != (InputText.Length > 0 ? InputText : " ")))
+                        if (p != null && (p.talkText == null || p.talkText.myText.text != (inptext.Length > 0 ? inptext : " ")))
                         {
-                            p.Say(InputText.Length > 0 ? InputText : " ");
+                            p.Say(inptext.Length > 0 ? inptext : " ");
                         }
                         else if (p != null && p.talkText != null)
                         {
@@ -919,65 +920,64 @@ namespace SorLlmNpc
                     }
                     catch (Exception ex) { LogError("CHAT-BUBBLE", ex, "player typing bubble"); }
                 }
-                else
-                {
+                else {
                     try
                     {
-                        if (ChatAgent.talkText == null || ChatAgent.talkText.myText.text != "...") ChatAgent.Say("...");
-                        else ChatAgent.talkText.textTimer = 3f;
+                        if(chatnpc.talkText == null || chatnpc.talkText.myText.text != "...") chatnpc.Say("...");
+                        else chatnpc.talkText.textTimer = 3f;
                     }
                     catch (Exception ex) { LogError("CHAT-BUBBLE", ex, "npc waiting bubble"); }
                 }
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                if (player == null || ChatAgent.dead || player.dead || player.health < PlayerHealthAtOpen - 0.5f)
+                if (player == null || chatnpc.dead || player.dead || player.health < plrhp0 - 0.5f)
                 {
-                    LogHyper("CHAT", "auto-close check playerNull=" + (player == null) + " npcDead=" + ChatAgent.dead + " playerDead=" + (player != null && player.dead) + " playerHealth=" + (player != null ? F(player.health) : "n/a") + " healthAtOpen=" + F(PlayerHealthAtOpen) + " waiting=" + Waiting);
-                    CloseChat("auto player/npc dead or player hurt");
+                    logh("CHAT", "auto-close check playerNull=" + (player == null) + " npcDead=" + chatnpc.dead + " playerDead=" + (player != null && player.dead) + " playerHealth=" + (player != null ? F(player.health) : "n/a") + " healthAtOpen=" + F(plrhp0) + " waiting=" + iswait);
+                    chatbye("auto player/npc dead or player hurt");
                     return;
                 }
-                float dist = Vector2.Distance(player.tr.position, ChatAgent.tr.position);
+                float dist = Vector2.Distance(player.tr.position, chatnpc.tr.position);
                 if (dist > 6f)
                 {
-                    LogHyper("CHAT", "auto-close distance dist=" + F(dist) + " limit=6 waiting=" + Waiting + " npc=" + AgentState(ChatAgent));
-                    CloseChat("auto distance " + F(dist));
+                    logh("CHAT", "auto-close distance dist=" + F(dist) + " limit=6 waiting=" + iswait + " npc=" + npcstate(chatnpc));
+                    chatbye("auto distance " + F(dist));
                 }
             }
         }
 
 
-        private void TickPriceOverrides()
+        private void pricetick()
         {
-            if (Time.time < nextPriceOverrideCheck) return;
-            nextPriceOverrideCheck = Time.time + 1f;
+            if (Time.time < nextprchk) return;
+            nextprchk = Time.time + 1f;
             try
             {
                 GameController gc = GameController.gameController;
                 if (gc == null || gc.sessionDataBig == null || !gc.loadCompleteReally) return;
-                string levelKey = gc.sessionDataBig.curLevelActual + "|" + gc.sessionDataBig.curLevel + "|" + gc.sessionDataBig.curLevelEndless + "|" + (gc.levelType ?? "");
-                if (lastLoadedLevelKey != "" && lastLoadedLevelKey != levelKey)
+                string s = gc.sessionDataBig.curLevelActual + "|" + gc.sessionDataBig.curLevel + "|" + gc.sessionDataBig.curLevelEndless + "|" + (gc.levelType ?? "");
+                if(lastlvlkey != "" && lastlvlkey != s)
                 {
                     if (PendingTrades.Count > 0)
                     {
-                        foreach (PendingTrade pendingTrade in new List<PendingTrade>(PendingTrades.Values)) CancelPendingTrade(pendingTrade, "floor change", false, "");
+                        foreach (tradebox pendingTrade in new List<tradebox>(PendingTrades.Values)) tradecancel(pendingTrade, "floor change", false, "");
                     }
                     if (ActiveHacks.Count > 0)
                     {
-                        LogHyper("HACK", "floor change sweeping active hacks count=" + ActiveHacks.Count);
-                        foreach (HackRestoreState hackState in new List<HackRestoreState>(ActiveHacks.Values)) RestoreActiveHack(hackState, "floor change");
+                        logh("HACK", "floor change sweeping active hacks count=" + ActiveHacks.Count);
+                        foreach (hackbck hackState in new List<hackbck>(ActiveHacks.Values)) hackunreg(hackState, "floor change");
                     }
-                    ReceiveEnabled = false;
-                    ReceiveAgentId = -1;
-                    ReceiveAmount = 0;
-                    BuyRoundDone = false;
-                    BuyRoundAgentId = -1;
+                    rcvon = false;
+                    rcvid = -1;
+                    rcvamt = 0;
+                    buyroundok = false;
+                    buyroundnpc = -1;
                     BreakTargetOwners.Clear();
                     TerminalUnlockFailures.Clear();
                     DebugRoomFrozen.Clear();
                     DebugRoomAgents.Clear();
-                    DebugRoomSpawned = false;
-                    DebugRoomLevel = "";
+                    dbgon = false;
+                    dbglvl2 = "";
                     QueueGenerations.Clear();
-                    ShortIds.Clear();
+                    idmini.Clear();
                     TradeProposalCounts.Clear();
                     TradeProposalOk.Clear();
                     TradeProposalResults.Clear();
@@ -987,7 +987,7 @@ namespace SorLlmNpc
                     Sheets.Clear();
                     if (PriceOverrides.Count > 0 || Discounts.Count > 0)
                     {
-                        LogHyper("HAGGLE", "floor change " + lastLoadedLevelKey + " -> " + levelKey + " clearing priceOverrides=" + PriceOverrides.Count + " discounts=" + Discounts.Count);
+                        logh("HAGGLE", "floor change " + lastlvlkey + " -> " + s + " clearing priceOverrides=" + PriceOverrides.Count + " discounts=" + Discounts.Count);
                         PriceOverrides.Clear();
                         PriceOverrideSellers.Clear();
                         Discounts.Clear();
@@ -995,239 +995,230 @@ namespace SorLlmNpc
                         DiscountSellers.Clear();
                     }
                 }
-                lastLoadedLevelKey = levelKey;
-                if (ActiveHacks.Count > 0)
-                {
-                    foreach (HackRestoreState hackState in new List<HackRestoreState>(ActiveHacks.Values))
+                lastlvlkey = s;
+                if (ActiveHacks.Count > 0) {
+                    foreach (hackbck hackState in new List<hackbck>(ActiveHacks.Values))
                     {
                         Agent hacker = hackState.Agent;
-                        if (hacker == null || hacker.dead) RestoreActiveHack(hackState, "hacker dead/gone");
-                        else if (Time.time - hackState.StartedAt > 3f && hacker.job != "HackSomething" && !hacker.isOperating) RestoreActiveHack(hackState, "superseded or job dropped job=" + hacker.job);
+                        if (hacker == null || hacker.dead) hackunreg(hackState, "hacker dead/gone");
+                        else if (Time.time - hackState.StartedAt > 3f && hacker.job != "HackSomething" && !hacker.isOperating) hackunreg(hackState, "superseded or job dropped job=" + hacker.job);
                     }
                 }
-                if (Discounts.Count > 0)
+                if(Discounts.Count > 0)
                 {
                     List<string> staleDiscounts = new List<string>();
                     foreach (string scopeKey in Discounts.Keys)
                     {
                         int bar = scopeKey.IndexOf('|');
-                        int sellerId;
-                        if (bar <= 0 || !int.TryParse(scopeKey.Substring(0, bar), out sellerId)) { staleDiscounts.Add(scopeKey); continue; }
+                        int n;
+                        if (bar <= 0 || !int.TryParse(scopeKey.Substring(0, bar), out n)) { staleDiscounts.Add(scopeKey); continue; }
                         Agent seller = null;
-                        if (gc.agentList != null) foreach (Agent candidate in gc.agentList) if (candidate != null && candidate.agentID == sellerId) { seller = candidate; break; }
-                        string sellerClass;
-                        if (seller == null || seller.dead || (DiscountSellers.TryGetValue(sellerId, out sellerClass) && seller.agentName != sellerClass)) staleDiscounts.Add(scopeKey);
+                        if (gc.agentList != null) foreach (Agent candidate in gc.agentList) if (candidate != null && candidate.agentID == n) { seller = candidate; break; }
+                        string s1;
+                        if(seller == null || seller.dead || (DiscountSellers.TryGetValue(n, out s1) && seller.agentName != s1)) staleDiscounts.Add(scopeKey);
                     }
                     foreach (string scopeKey in staleDiscounts)
                     {
                         Discounts.Remove(scopeKey);
                         DiscountLabels.Remove(scopeKey);
-                        LogHyper("DISCOUNT", "cleared targeted discount for gone/dead/recycled seller scope=" + scopeKey);
+                        logh("DISCOUNT", "cleared targeted discount for gone/dead/recycled seller scope=" + scopeKey);
                     }
                 }
                 if (PriceOverrides.Count == 0) return;
                 List<int> staleSellers = new List<int>();
-                foreach (KeyValuePair<int, string> entry in PriceOverrideSellers)
-                {
+                foreach (KeyValuePair<int, string> entry in PriceOverrideSellers) {
                     Agent seller = null;
                     if (gc.agentList != null) foreach (Agent candidate in gc.agentList) if (candidate != null && candidate.agentID == entry.Key) { seller = candidate; break; }
                     if (seller == null || seller.dead || seller.agentName != entry.Value) staleSellers.Add(entry.Key);
                 }
-                foreach (int sellerId in staleSellers)
+                foreach (int n in staleSellers)
                 {
                     List<string> staleKeys = new List<string>();
-                    foreach (string key in PriceOverrides.Keys) if (key.StartsWith(sellerId + "|")) staleKeys.Add(key);
+                    foreach (string key in PriceOverrides.Keys) if (key.StartsWith(n + "|")) staleKeys.Add(key);
                     foreach (string key in staleKeys) PriceOverrides.Remove(key);
-                    PriceOverrideSellers.Remove(sellerId);
-                    LogHyper("HAGGLE", "cleared overrides for gone/dead/recycled seller id=" + sellerId + " removed=" + staleKeys.Count);
+                    PriceOverrideSellers.Remove(n);
+                    logh("HAGGLE", "cleared overrides for gone/dead/recycled seller id=" + n + " removed=" + staleKeys.Count);
                 }
             }
             catch (Exception ex) { LogError("HAGGLE", ex, "TickPriceOverrides"); }
         }
 
-        private void TickNoWithdrawal()
+        private void nowithdrtick()
         {
-            if (NoWithdrawal == null || !NoWithdrawal.Value || Time.time < nextWithdrawalCheck) return;
-            nextWithdrawalCheck = Time.time + 1f;
+            if (nowithdr == null || !nowithdr.Value || Time.time < nextwdchk) return;
+            nextwdchk = Time.time + 1f;
             try
             {
                 GameController gc = GameController.gameController;
                 Agent player = gc != null ? gc.playerAgent : null;
                 if (player == null || player.statusEffects == null) return;
-                if (player.statusEffects.hasStatusEffect("Withdrawal"))
-                {
+                if (player.statusEffects.hasStatusEffect("Withdrawal")) {
                     player.statusEffects.RemoveStatusEffect("Withdrawal", showText: false);
-                    LogHyper("NO-WITHDRAWAL", "stripped active Withdrawal from player class=" + player.agentName);
+                    logh("NO-WITHDRAWAL", "stripped active Withdrawal from player class=" + player.agentName);
                 }
             }
             catch (Exception ex) { LogError("NO-WITHDRAWAL", ex, "strip check"); }
         }
 
-        private void TickDumpDialogue()
+        private void dumptick()
         {
-            if (dialogueDumped || DumpDialogue == null || !DumpDialogue.Value) return;
-            try
-            {
+            if (did_dump || dumpdlg == null || !dumpdlg.Value) return;
+            try {
                 GameController gc = GameController.gameController;
                 if (gc == null || gc.DialogueNames == null || gc.DialogueNames.Rows == null || gc.DialogueNames.Rows.Count == 0) return;
                 if (!gc.loadCompleteReally || gc.playerAgent == null) return;
-                dialogueDumped = true;
+                did_dump = true;
                 string path = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "SorLlmNpc-dialogue.csv");
                 List<string> lines = new List<string>();
                 lines.Add("key,english");
-                int count = 0;
-                for (int i = 0; i < gc.DialogueNames.Rows.Count; i++)
-                {
+                int n = 0;
+                for (int i = 0; i < gc.DialogueNames.Rows.Count; i++) {
                     string key = gc.DialogueNames.rowNames != null && i < gc.DialogueNames.rowNames.Length ? gc.DialogueNames.rowNames[i] : i.ToString();
-                    string english = gc.DialogueNames.Rows[i] != null ? (gc.DialogueNames.Rows[i]._English ?? "") : "";
-                    lines.Add("\"" + (key ?? "").Replace("\"", "\"\"") + "\",\"" + english.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"");
-                    count++;
+                    string s = gc.DialogueNames.Rows[i] != null ? (gc.DialogueNames.Rows[i]._English ?? "") : "";
+                    lines.Add("\"" + (key ?? "").Replace("\"", "\"\"") + "\",\"" + s.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\"");
+                    n++;
                 }
                 System.IO.File.WriteAllLines(path, lines.ToArray());
-                LogHyper("DIALOGUE-DUMP", "wrote count=" + count + " path=" + path);
-                Logger.LogInfo("Dialogue dump wrote " + count + " rows to " + path);
+                logh("DIALOGUE-DUMP", "wrote count=" + n + " path=" + path);
+                Logger.LogInfo("Dialogue dump wrote " + n + " rows to " + path);
             }
-            catch (Exception ex) { dialogueDumped = true; LogError("DIALOGUE-DUMP", ex, "TickDumpDialogue"); }
+            catch (Exception ex) { did_dump = true; LogError("DIALOGUE-DUMP", ex, "TickDumpDialogue"); }
         }
 
-        private void SetQuickLaunchStage(int stage, string why)
+        private void qstage(int stage, string why)
         {
-            quickLaunchStage = stage;
-            quickLaunchStageSince = Time.realtimeSinceStartup;
-            quickLaunchReadySince = 0f;
-            LogHyper("QUICKLAUNCH", "stage=" + stage + " why=" + why);
+            qlstage = stage;
+            qlsince = Time.realtimeSinceStartup;
+            qlready = 0f;
+            logh("QUICKLAUNCH", "stage=" + stage + " why=" + why);
         }
 
-        private void TickQuickLaunch()
+        private void qlaunchtick()
         {
-            if (!quickLaunchRequested || quickLaunchStage == 3 || quickLaunchStage < 0) return;
+            if(!qlreq || qlstage == 3 || qlstage < 0) return;
             float now = Time.realtimeSinceStartup;
-            if (now < nextQuickLaunchTick) return;
-            nextQuickLaunchTick = now + 0.25f;
+            if (now < nextqtick) return;
+            nextqtick = now + 0.25f;
             try
             {
                 GameController gc = GameController.gameController;
                 if (gc == null || gc.sessionDataBig == null) return;
-                if (now - quickLaunchStageSince > 180f)
+                if (now - qlsince > 180f)
                 {
-                    LogHyper("QUICKLAUNCH", "timeout stage=" + quickLaunchStage + " levelType=" + (gc.levelType ?? "") + " startedGame=" + gc.sessionDataBig.startedGame + " mustSelectCharacter=" + gc.sessionDataBig.mustSelectCharacter + " onMenu=" + (gc.menuGUI != null && gc.menuGUI.onMenu) + " openedCharacterSelect=" + (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) + " loadCompleteReally=" + gc.loadCompleteReally + " player=" + AgentState(gc.playerAgent));
-                    StatusLine = "Quick launch timed out, press F9 for debug room.";
-                    SetQuickLaunchStage(-1, "timeout");
+                    logh("QUICKLAUNCH", "timeout stage=" + qlstage + " levelType=" + (gc.levelType ?? "") + " startedGame=" + gc.sessionDataBig.startedGame + " mustSelectCharacter=" + gc.sessionDataBig.mustSelectCharacter + " onMenu=" + (gc.menuGUI != null && gc.menuGUI.onMenu) + " openedCharacterSelect=" + (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) + " loadCompleteReally=" + gc.loadCompleteReally + " player=" + npcstate(gc.playerAgent));
+                    statline = "Quick launch timed out, press F9 for debug room.";
+                    qstage(-1, "timeout");
                     return;
                 }
-                if (now >= nextQuickLaunchLog)
+                if (now >= nextqlog)
                 {
-                    nextQuickLaunchLog = now + 10f;
-                    LogHyper("QUICKLAUNCH", "waiting stage=" + quickLaunchStage + " levelType=" + (gc.levelType ?? "") + " nextLevelType=" + (gc.sessionDataBig.nextLevelType ?? "") + " startedGame=" + gc.sessionDataBig.startedGame + " mustSelectCharacter=" + gc.sessionDataBig.mustSelectCharacter + " onMenu=" + (gc.menuGUI != null && gc.menuGUI.onMenu) + " titleScreen=" + (gc.menuGUI != null && gc.menuGUI.titleScreen) + " openedCharacterSelect=" + (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) + " loadComplete=" + gc.loadComplete + " loadCompleteReally=" + gc.loadCompleteReally + " player=" + AgentState(gc.playerAgent));
+                    nextqlog = now + 10f;
+                    logh("QUICKLAUNCH", "waiting stage=" + qlstage + " levelType=" + (gc.levelType ?? "") + " nextLevelType=" + (gc.sessionDataBig.nextLevelType ?? "") + " startedGame=" + gc.sessionDataBig.startedGame + " mustSelectCharacter=" + gc.sessionDataBig.mustSelectCharacter + " onMenu=" + (gc.menuGUI != null && gc.menuGUI.onMenu) + " titleScreen=" + (gc.menuGUI != null && gc.menuGUI.titleScreen) + " openedCharacterSelect=" + (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) + " loadComplete=" + gc.loadComplete + " loadCompleteReally=" + gc.loadCompleteReally + " player=" + npcstate(gc.playerAgent));
                 }
-                if (quickLaunchStage == 0)
-                {
-                    if (gc.levelType == "Normal" && gc.sessionDataBig.startedGame) { SetQuickLaunchStage(2, "already in normal level"); return; }
-                    if (gc.levelType == "HomeBase" && gc.sessionDataBig.startedGame) { SetQuickLaunchStage(1, "already in homebase"); return; }
+                if (qlstage == 0) {
+                    if (gc.levelType == "Normal" && gc.sessionDataBig.startedGame) { qstage(2, "already in normal level"); return; }
+                    if (gc.levelType == "HomeBase" && gc.sessionDataBig.startedGame) { qstage(1, "already in homebase"); return; }
                     if (gc.menuGUI == null || gc.mainGUI == null || gc.playerAgent == null) return;
                     gc.logoAnimationOn = false;
                     gc.sessionDataBig.playedLogoMenuAnimation = true;
                     if (gc.menuGUI.logoMenu != null) gc.menuGUI.logoMenu.finishedAnimation = true;
-                    if (!gc.menuGUI.onMenu || gc.menuGUI.curSelected == null) return;
-                    if (gc.multiplayerMode) { LogHyper("QUICKLAUNCH", "abort multiplayerMode"); SetQuickLaunchStage(-1, "multiplayer"); return; }
-                    LogHyper("QUICKLAUNCH", "menu ready firstStartup=" + gc.menuGUI.firstStartup + " titleScreen=" + gc.menuGUI.titleScreen + " pressing QuickStart then StartGame(1)");
+                    if(!gc.menuGUI.onMenu || gc.menuGUI.curSelected == null) return;
+                    if (gc.multiplayerMode) { logh("QUICKLAUNCH", "abort multiplayerMode"); qstage(-1, "multiplayer"); return; }
+                    logh("QUICKLAUNCH", "menu ready firstStartup=" + gc.menuGUI.firstStartup + " titleScreen=" + gc.menuGUI.titleScreen + " pressing QuickStart then StartGame(1)");
                     gc.menuGUI.PressedQuickStart();
                     gc.menuGUI.PressedStartGame(1);
-                    SetQuickLaunchStage(1, "start pressed");
+                    qstage(1, "start pressed");
                     return;
                 }
-                if (quickLaunchStage == 1)
+                if (qlstage == 1)
                 {
-                    if (gc.levelType == "Normal") { SetQuickLaunchStage(2, "normal level reached"); return; }
+                    if (gc.levelType == "Normal") { qstage(2, "normal level reached"); return; }
                     if (gc.levelType != "HomeBase" || gc.mainGUI == null || gc.playerAgent == null) return;
                     CharacterSelect cs = gc.mainGUI.characterSelectScript;
                     if (cs == null) return;
                     if (!gc.mainGUI.openedCharacterSelect)
                     {
-                        if (gc.loadComplete && gc.sessionDataBig.mustSelectCharacter && now - quickLaunchStageSince > 2f)
-                        {
-                            LogHyper("QUICKLAUNCH", "homebase loaded, opening character select");
+                        if (gc.loadComplete && gc.sessionDataBig.mustSelectCharacter && now - qlsince > 2f) {
+                            logh("QUICKLAUNCH", "homebase loaded, opening character select");
                             gc.mainGUI.ShowCharacterSelect();
                         }
                         return;
                     }
                     if (!cs.didSetupCharacters2 || cs.selectedInvSlot == null || cs.selectedInvSlot.Length == 0 || cs.selectedInvSlot[0] == null) return;
-                    if (cs.choiceAccepted != null && cs.choiceAccepted.Length > 0 && cs.choiceAccepted[0]) { SetQuickLaunchStage(2, "choice already accepted"); return; }
-                    int hoboIndex = cs.slotAgentTypes != null ? cs.slotAgentTypes.IndexOf("Businessman") : -1;
-                    if (hoboIndex < 0) { LogHyper("QUICKLAUNCH", "abort Businessman slot missing"); SetQuickLaunchStage(-1, "no businessman slot"); return; }
-                    try { cs.SetupSlotAgent(hoboIndex, "Businessman", gc.playerAgent); } catch (Exception ex) { LogError("QUICKLAUNCH", ex, "SetupSlotAgent Businessman"); }
+                    if (cs.choiceAccepted != null && cs.choiceAccepted.Length > 0 && cs.choiceAccepted[0]) { qstage(2, "choice already accepted"); return; }
+                    int n = cs.slotAgentTypes != null ? cs.slotAgentTypes.IndexOf("Businessman") : -1;
+                    if (n < 0) { logh("QUICKLAUNCH", "abort Businessman slot missing"); qstage(-1, "no businessman slot"); return; }
+                    try { cs.SetupSlotAgent(n, "Businessman", gc.playerAgent); } catch (Exception ex) { LogError("QUICKLAUNCH", ex, "SetupSlotAgent Businessman"); }
                     cs.curSelected[0] = "Businessman";
-                    cs.curSelectedNum[0] = hoboIndex;
-                    if (cs.unlocked != null && hoboIndex < cs.unlocked.Length) cs.unlocked[hoboIndex] = true;
-                    try
-                    {
-                        if (cs.slotAgent != null && hoboIndex < cs.slotAgent.Length && cs.slotAgent[hoboIndex] != null && cs.slotAgent[hoboIndex].transform.parent != null)
+                    cs.curSelectedNum[0] = n;
+                    if (cs.unlocked != null && n < cs.unlocked.Length) cs.unlocked[n] = true;
+                    try {
+                        if (cs.slotAgent != null && n < cs.slotAgent.Length && cs.slotAgent[n] != null && cs.slotAgent[n].transform.parent != null)
                         {
-                            InvSlot slot = cs.slotAgent[hoboIndex].transform.parent.GetComponent<InvSlot>();
+                            InvSlot slot = cs.slotAgent[n].transform.parent.GetComponent<InvSlot>();
                             if (slot != null) cs.selectedInvSlot[0] = slot;
                         }
                     }
                     catch (Exception ex) { LogError("QUICKLAUNCH", ex, "select Businessman slot"); }
-                    LogHyper("QUICKLAUNCH", "accepting Businessman index=" + hoboIndex + " selectedSlot=" + (cs.selectedInvSlot[0] != null ? cs.selectedInvSlot[0].slotNumber.ToString() : "null") + " unlocked=" + (cs.unlocked != null && hoboIndex < cs.unlocked.Length && cs.unlocked[hoboIndex]));
+                    logh("QUICKLAUNCH", "accepting Businessman index=" + n + " selectedSlot=" + (cs.selectedInvSlot[0] != null ? cs.selectedInvSlot[0].slotNumber.ToString() : "null") + " unlocked=" + (cs.unlocked != null && n < cs.unlocked.Length && cs.unlocked[n]));
                     cs.AcceptChoice(0);
-                    if (cs.choiceAccepted[0]) SetQuickLaunchStage(2, "businessman accepted");
-                    else LogHyper("QUICKLAUNCH", "AcceptChoice did not accept, will retry");
+                    if(cs.choiceAccepted[0]) qstage(2, "businessman accepted");
+                    else logh("QUICKLAUNCH", "AcceptChoice did not accept, will retry");
                     return;
                 }
-                if (quickLaunchStage == 2)
+                if (qlstage == 2)
                 {
-                    if (gc.levelType != "Normal" || !gc.loadCompleteReally || gc.playerAgent == null || gc.spawnerMain == null) { quickLaunchReadySince = 0f; return; }
-                    if (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) { quickLaunchReadySince = 0f; return; }
-                    if (gc.menuGUI != null && gc.menuGUI.onMenu) { quickLaunchReadySince = 0f; return; }
-                    if (quickLaunchReadySince == 0f) { quickLaunchReadySince = now; LogHyper("QUICKLAUNCH", "normal level ready, settling player=" + AgentState(gc.playerAgent)); return; }
-                    if (now - quickLaunchReadySince < 1.5f) return;
-                    LogHyper("QUICKLAUNCH", "spawning debug room player=" + AgentState(gc.playerAgent));
-                    SpawnDebugRoom();
-                    if (DebugRoomSpawned)
+                    if (gc.levelType != "Normal" || !gc.loadCompleteReally || gc.playerAgent == null || gc.spawnerMain == null) { qlready = 0f; return; }
+                    if (gc.mainGUI != null && gc.mainGUI.openedCharacterSelect) { qlready = 0f; return; }
+                    if(gc.menuGUI != null && gc.menuGUI.onMenu) { qlready = 0f; return; }
+                    if(qlready == 0f) { qlready = now; logh("QUICKLAUNCH", "normal level ready, settling player=" + npcstate(gc.playerAgent)); return; }
+                    if (now - qlready < 1.5f) return;
+                    logh("QUICKLAUNCH", "spawning debug room player=" + npcstate(gc.playerAgent));
+                    test1();
+                    if (dbgon == true)
                     {
-                        int moneyBefore = PromptBuilder.MoneyOf(gc.playerAgent);
-                        if (moneyBefore < 300) gc.playerAgent.inventory.AddItem("Money", 300 - moneyBefore);
-                        LogHyper("QUICKLAUNCH", "playerClass=" + gc.playerAgent.agentName + " moneyBefore=" + moneyBefore + " moneyAfter=" + PromptBuilder.MoneyOf(gc.playerAgent));
-                        SetQuickLaunchStage(3, "debug room spawned");
+                        int n1 = promptstuff.getcash(gc.playerAgent);
+                        if (n1 < 300) gc.playerAgent.inventory.AddItem("Money", 300 - n1);
+                        logh("QUICKLAUNCH", "playerClass=" + gc.playerAgent.agentName + " moneyBefore=" + n1 + " moneyAfter=" + promptstuff.getcash(gc.playerAgent));
+                        qstage(3, "debug room spawned");
                     }
-                    else { LogHyper("QUICKLAUNCH", "debug room spawn failed, F9 fallback"); SetQuickLaunchStage(-1, "spawn failed"); }
+                    else { logh("QUICKLAUNCH", "debug room spawn failed, F9 fallback"); qstage(-1, "spawn failed"); }
                     return;
                 }
             }
-            catch (Exception ex) { LogError("QUICKLAUNCH", ex, "TickQuickLaunch stage=" + quickLaunchStage); }
+            catch (Exception ex) { LogError("QUICKLAUNCH", ex, "TickQuickLaunch stage=" + qlstage); }
         }
 
-        private IEnumerator QuickStartHobo()
+        private IEnumerator testhobo()
         {
             GameController gc = GameController.gameController;
-            LogHyper("QUICKSTART", "begin gcNull=" + (gc == null) + " mainGUINull=" + (gc == null || gc.mainGUI == null) + " player=" + AgentState(gc != null ? gc.playerAgent : null));
-            if (gc == null || gc.mainGUI == null) { LogHyper("QUICKSTART", "abort gc/mainGUI null"); yield break; }
+            logh("QUICKSTART", "begin gcNull=" + (gc == null) + " mainGUINull=" + (gc == null || gc.mainGUI == null) + " player=" + npcstate(gc != null ? gc.playerAgent : null));
+            if (gc == null || gc.mainGUI == null) { logh("QUICKSTART", "abort gc/mainGUI null"); yield break; }
             LogInfo("QuickStart openedCharacterSelect=" + gc.mainGUI.openedCharacterSelect + " levelType=" + gc.levelType);
             if (!gc.mainGUI.openedCharacterSelect)
             {
                 gc.mainGUI.ShowCharacterSelect();
-                float waited = 0f;
-                while (!gc.mainGUI.openedCharacterSelect && waited < 10f)
+                float f1 = 0f;
+                while (!gc.mainGUI.openedCharacterSelect && f1 < 10f)
                 {
-                    waited += Time.deltaTime;
+                    f1 += Time.deltaTime;
                     yield return null;
                 }
-                LogInfo("QuickStart after show opened=" + gc.mainGUI.openedCharacterSelect + " waited=" + waited);
+                LogInfo("QuickStart after show opened=" + gc.mainGUI.openedCharacterSelect + " waited=" + f1);
                 yield return new WaitForSeconds(0.5f);
             }
             CharacterSelect cs = gc.mainGUI.characterSelectScript;
-            LogHyper("QUICKSTART", "characterSelectNull=" + (cs == null) + " opened=" + gc.mainGUI.openedCharacterSelect);
-            if (cs == null) { LogHyper("QUICKSTART", "abort characterSelectScript null"); yield break; }
+            logh("QUICKSTART", "characterSelectNull=" + (cs == null) + " opened=" + gc.mainGUI.openedCharacterSelect);
+            if (cs == null) { logh("QUICKSTART", "abort characterSelectScript null"); yield break; }
             cs.SetupSlotAgent(0, "Businessman", gc.playerAgent);
             cs.curSelected[0] = "Businessman";
             cs.curSelectedNum[0] = 0;
             yield return null;
-            LogHyper("QUICKSTART", "slot0 selected=" + Esc(cs.curSelected[0]) + " selectedNum=" + cs.curSelectedNum[0] + " invSlotNull=" + (cs.selectedInvSlot[0] == null) + " choiceAccepted=" + cs.choiceAccepted[0]);
-            if (cs.selectedInvSlot[0] != null && !cs.choiceAccepted[0])
-            {
-                LogHyper("QUICKSTART", "calling AcceptChoice(0)");
+            logh("QUICKSTART", "slot0 selected=" + Esc(cs.curSelected[0]) + " selectedNum=" + cs.curSelectedNum[0] + " invSlotNull=" + (cs.selectedInvSlot[0] == null) + " choiceAccepted=" + cs.choiceAccepted[0]);
+            if (cs.selectedInvSlot[0] != null && !cs.choiceAccepted[0]) {
+                logh("QUICKSTART", "calling AcceptChoice(0)");
                 cs.AcceptChoice(0);
-                LogHyper("QUICKSTART", "after AcceptChoice choiceAccepted=" + cs.choiceAccepted[0] + " player=" + AgentState(gc.playerAgent));
+                logh("QUICKSTART", "after AcceptChoice choiceAccepted=" + cs.choiceAccepted[0] + " player=" + npcstate(gc.playerAgent));
             }
             else
             {
@@ -1236,7 +1227,7 @@ namespace SorLlmNpc
         }
 
 
-        public static void FreezeDebugRoomAgent(Agent agent)
+        public static void dbgfreeze(Agent agent)
         {
             if (agent == null || agent.dead) return;
             agent.tempDontMove = true;
@@ -1251,12 +1242,12 @@ namespace SorLlmNpc
             try { if (agent.brain != null && agent.brain.Goals != null) agent.brain.Goals.Clear(); } catch { }
         }
 
-        private void MaintainDebugRoomFreeze()
+
+        private void keepfrozen()
         {
-            if (DebugRoomFrozen.Count == 0 || Time.time < nextDebugRoomFreeze) return;
-            nextDebugRoomFreeze = Time.time + 0.25f;
-            try
-            {
+            if (DebugRoomFrozen.Count == 0 || Time.time < nextfrz) return;
+            nextfrz = Time.time + 0.25f;
+            try {
                 GameController gc = GameController.gameController;
                 if (gc == null || gc.agentList == null) return;
                 List<int> stale = new List<int>();
@@ -1268,19 +1259,19 @@ namespace SorLlmNpc
                         if (candidate != null && candidate.agentID == entry.Key && candidate.agentName == entry.Value) { found = candidate; break; }
                     }
                     if (found == null || found.dead) { stale.Add(entry.Key); continue; }
-                    if (ChatAgent != null && ChatAgent.agentID == entry.Key) { found.tempDontMove = true; continue; }
-                    FreezeDebugRoomAgent(found);
+                    if (chatnpc != null && chatnpc.agentID == entry.Key) { found.tempDontMove = true; continue; }
+                    dbgfreeze(found);
                 }
                 foreach (int id in stale) DebugRoomFrozen.Remove(id);
             }
             catch (Exception ex) { LogError("DEBUGROOM", ex, "MaintainDebugRoomFreeze"); }
         }
 
-        private const int DebugRoomHalfWidthTiles = 29;
-        private const int DebugRoomBottomTiles = 14;
-        private const int DebugRoomTopTiles = 62;
+        private const int dbghalf = 29;
+        private const int dbgbot = 14;
+        private const int dbgtop = 62;
 
-        private bool TryChooseCarveOrigin(GameController gc, Vector3 playerPos, out int originTileX, out int originTileY, out string reason)
+        private bool pickcarve(GameController gc, Vector3 playerPos, out int originTileX, out int originTileY, out string reason)
         {
             originTileX = 0;
             originTileY = 0;
@@ -1292,8 +1283,7 @@ namespace SorLlmNpc
             int[,] penalty = new int[160, 160];
             for (int x = 0; x < 160; x++)
             {
-                for (int y = 0; y < 160; y++)
-                {
+                for (int y = 0; y < 160; y++) {
                     TileData td = ti.tileArray[x, y];
                     if (td == null) continue;
                     int p = 0;
@@ -1308,20 +1298,18 @@ namespace SorLlmNpc
             }
             if (gc.objectRealList != null)
             {
-                foreach (ObjectReal obj in gc.objectRealList)
-                {
+                foreach (ObjectReal obj in gc.objectRealList) {
                     if (obj == null || obj.destroyed || obj.tr == null) continue;
                     string low = (obj.objectName ?? "").ToLowerInvariant();
                     if (low == "wall" || low == "floor") continue;
                     int tx = (int)((obj.tr.position.x + 0.32f) / 0.64f);
                     int ty = (int)((obj.tr.position.y + 0.32f) / 0.64f);
-                    if (tx >= 0 && tx < 160 && ty >= 0 && ty < 160) penalty[tx, ty] += 25;
+                    if(tx >= 0 && tx < 160 && ty >= 0 && ty < 160) penalty[tx, ty] += 25;
                 }
             }
-            if (gc.agentList != null)
+            if(gc.agentList != null)
             {
-                foreach (Agent a in gc.agentList)
-                {
+                foreach (Agent a in gc.agentList) {
                     if (a == null || a.dead || a.tr == null) continue;
                     int tx = (int)((a.tr.position.x + 0.32f) / 0.64f);
                     int ty = (int)((a.tr.position.y + 0.32f) / 0.64f);
@@ -1331,33 +1319,33 @@ namespace SorLlmNpc
             int[,] prefix = new int[161, 161];
             for (int x = 0; x < 160; x++)
             {
-                int rowSum = 0;
+                int n = 0;
                 for (int y = 0; y < 160; y++)
                 {
-                    rowSum += penalty[x, y];
-                    prefix[x + 1, y + 1] = prefix[x, y + 1] + rowSum;
+                    n += penalty[x, y];
+                    prefix[x + 1, y + 1] = prefix[x, y + 1] + n;
                 }
             }
-            int rectW = DebugRoomHalfWidthTiles * 2 + 3;
-            int rectH = DebugRoomBottomTiles + DebugRoomTopTiles + 3;
-            int bestScore = int.MaxValue;
-            float bestDist = float.MaxValue;
+            int n1 = dbghalf * 2 + 3;
+            int n2 = dbgbot + dbgtop + 3;
+            int num = int.MaxValue;
+            float f1 = float.MaxValue;
             int bestX = -1;
             int bestY = -1;
-            for (int ox = DebugRoomHalfWidthTiles + 2; ox + DebugRoomHalfWidthTiles + 1 <= 158; ox += 2)
+            for (int ox = dbghalf + 2; ox + dbghalf + 1 <= 158; ox += 2)
             {
-                for (int oy = DebugRoomBottomTiles + 2; oy + DebugRoomTopTiles + 1 <= 158; oy += 2)
+                for (int oy = dbgbot + 2; oy + dbgtop + 1 <= 158; oy += 2)
                 {
-                    int x0 = ox - DebugRoomHalfWidthTiles - 1;
-                    int y0 = oy - DebugRoomBottomTiles - 1;
-                    int x1 = x0 + rectW;
-                    int y1 = y0 + rectH;
+                    int x0 = ox - dbghalf - 1;
+                    int y0 = oy - dbgbot - 1;
+                    int x1 = x0 + n1;
+                    int y1 = y0 + n2;
                     int score = prefix[x1, y1] - prefix[x0, y1] - prefix[x1, y0] + prefix[x0, y0];
                     float dist = Vector2.Distance(playerPos, new Vector2(ox * 0.64f, oy * 0.64f));
-                    if (score < bestScore || (score == bestScore && dist < bestDist))
+                    if (score < num || (score == num && dist < f1))
                     {
-                        bestScore = score;
-                        bestDist = dist;
+                        num = score;
+                        f1 = dist;
                         bestX = ox;
                         bestY = oy;
                     }
@@ -1370,13 +1358,12 @@ namespace SorLlmNpc
             int realFloorTiles = 0;
             int wallTiles = 0;
             int specialWallTiles = 0;
-            for (int x = bestX - DebugRoomHalfWidthTiles; x <= bestX + DebugRoomHalfWidthTiles; x++)
-            {
-                for (int y = bestY - DebugRoomBottomTiles; y <= bestY + DebugRoomTopTiles; y++)
+            for (int x = bestX - dbghalf; x <= bestX + dbghalf; x++) {
+                for (int y = bestY - dbgbot; y <= bestY + dbgtop; y++)
                 {
                     TileData td = ti.tileArray[x, y];
                     if (td == null) { voidTiles++; continue; }
-                    if (td.floorMaterial == floorMaterialType.None && td.wallMaterial == wallMaterialType.None) voidTiles++;
+                    if(td.floorMaterial == floorMaterialType.None && td.wallMaterial == wallMaterialType.None) voidTiles++;
                     if (td.floorMaterial != floorMaterialType.None && td.floorMaterial != floorMaterialType.ClearFloor) realFloorTiles++;
                     if (td.wallMaterial == wallMaterialType.Door || td.wallMaterial == wallMaterialType.DoorOpen || td.wallMaterial == wallMaterialType.Window || td.wallMaterial == wallMaterialType.Bars || td.wallMaterial == wallMaterialType.BarbedWire || td.wallMaterial == wallMaterialType.LockdownWall) specialWallTiles++;
                     else if (td.wallMaterial != wallMaterialType.None) wallTiles++;
@@ -1388,12 +1375,12 @@ namespace SorLlmNpc
             {
                 foreach (ObjectReal obj in gc.objectRealList)
                 {
-                    if (obj == null || obj.destroyed || obj.tr == null) continue;
+                    if(obj == null || obj.destroyed || obj.tr == null) continue;
                     string low = (obj.objectName ?? "").ToLowerInvariant();
                     if (low == "wall" || low == "floor") continue;
                     int tx = (int)((obj.tr.position.x + 0.32f) / 0.64f);
                     int ty = (int)((obj.tr.position.y + 0.32f) / 0.64f);
-                    if (tx >= bestX - DebugRoomHalfWidthTiles && tx <= bestX + DebugRoomHalfWidthTiles && ty >= bestY - DebugRoomBottomTiles && ty <= bestY + DebugRoomTopTiles) objectsInRect++;
+                    if (tx >= bestX - dbghalf && tx <= bestX + dbghalf && ty >= bestY - dbgbot && ty <= bestY + dbgtop) objectsInRect++;
                 }
             }
             if (gc.agentList != null)
@@ -1403,35 +1390,37 @@ namespace SorLlmNpc
                     if (a == null || a.dead || a.isPlayer != 0 || a.tr == null) continue;
                     int tx = (int)((a.tr.position.x + 0.32f) / 0.64f);
                     int ty = (int)((a.tr.position.y + 0.32f) / 0.64f);
-                    if (tx >= bestX - DebugRoomHalfWidthTiles && tx <= bestX + DebugRoomHalfWidthTiles && ty >= bestY - DebugRoomBottomTiles && ty <= bestY + DebugRoomTopTiles) agentsInRect++;
+                    if (tx >= bestX - dbghalf && tx <= bestX + dbghalf && ty >= bestY - dbgbot && ty <= bestY + dbgtop) agentsInRect++;
                 }
             }
             if (realFloorTiles > 200 || objectsInRect > 10 || agentsInRect > 3 || specialWallTiles > 20)
             {
-                reason = "carve rect overlaps real map too much realFloorTiles=" + realFloorTiles + " objectsInRect=" + objectsInRect + " agentsInRect=" + agentsInRect + " specialWallTiles=" + specialWallTiles + " score=" + bestScore;
-                LogHyper("DEBUGROOM", "carve rejected " + reason);
-                return false;
+                reason = "carve rect overlaps real map too much realFloorTiles=" + realFloorTiles + " objectsInRect=" + objectsInRect + " agentsInRect=" + agentsInRect + " specialWallTiles=" + specialWallTiles + " score=" + num;
+                logh("DEBUGROOM", "carve rejected " + reason);
+                bool tmp15 = false;
+                return tmp15;
             }
-            LogHyper("DEBUGROOM", "carve originTile=" + bestX + "," + bestY + " originWorld=" + (bestX * 0.64f) + "," + (bestY * 0.64f) + " interiorTiles=" + (DebugRoomHalfWidthTiles * 2 + 1) + "x" + (DebugRoomBottomTiles + DebugRoomTopTiles + 1) + " score=" + bestScore + " voidTiles=" + voidTiles + " realFloorTiles=" + realFloorTiles + " wallTiles=" + wallTiles + " specialWallTiles=" + specialWallTiles + " objectsInRect=" + objectsInRect + " agentsInRect=" + agentsInRect + " playerPos=" + playerPos);
-            return true;
+            logh("DEBUGROOM", "carve originTile=" + bestX + "," + bestY + " originWorld=" + (bestX * 0.64f) + "," + (bestY * 0.64f) + " interiorTiles=" + (dbghalf * 2 + 1) + "x" + (dbgbot + dbgtop + 1) + " score=" + num + " voidTiles=" + voidTiles + " realFloorTiles=" + realFloorTiles + " wallTiles=" + wallTiles + " specialWallTiles=" + specialWallTiles + " objectsInRect=" + objectsInRect + " agentsInRect=" + agentsInRect + " playerPos=" + playerPos);
+            bool tmp16 = true;
+            return tmp16;
         }
 
-        private bool CarveDebugRoom(GameController gc, int originTileX, int originTileY)
+        private bool dbgroom(GameController gc, int originTileX, int originTileY)
         {
-            float startTime = Time.realtimeSinceStartup;
+            float f1 = Time.realtimeSinceStartup;
             TileInfo ti = gc.tileInfo;
-            int xMin = originTileX - DebugRoomHalfWidthTiles;
-            int xMax = originTileX + DebugRoomHalfWidthTiles;
-            int yMin = originTileY - DebugRoomBottomTiles;
-            int yMax = originTileY + DebugRoomTopTiles;
+            int n = originTileX - dbghalf;
+            int n1 = originTileX + dbghalf;
+            int n2 = originTileY - dbgbot;
+            int num = originTileY + dbgtop;
             int wallsCleared = 0;
             int specialSkipped = 0;
             int floorsLaid = 0;
             int overlayCleared = 0;
             HashSet<GameObject> wallObjects = new HashSet<GameObject>();
-            for (int x = xMin; x <= xMax; x++)
+            for (int x = n; x <= n1; x++)
             {
-                for (int y = yMin; y <= yMax; y++)
+                for (int y = n2; y <= num; y++)
                 {
                     TileData td = ti.tileArray[x, y];
                     if (td == null) continue;
@@ -1444,21 +1433,20 @@ namespace SorLlmNpc
                     else if (td.wallMaterial != wallMaterialType.None)
                     {
                         wallsCleared++;
-                        if (ti.tilemapWalls != null && ti.tilemapWalls.GetTile(x, y, 0) != -1) ti.tilemapWalls.SetTile(x, y, 0, -1);
+                        if(ti.tilemapWalls != null && ti.tilemapWalls.GetTile(x, y, 0) != -1) ti.tilemapWalls.SetTile(x, y, 0, -1);
                         if (ti.tilemapWallTops != null && y + 1 < 160)
                         {
-                            for (int layer = 0; layer < 10; layer++)
-                            {
+                            for (int layer = 0; layer < 10; layer++) {
                                 if (ti.tilemapWallTops.GetTile(x, y + 1, layer) != -1) ti.tilemapWallTops.SetTile(x, y + 1, layer, -1);
                             }
                         }
                         if (ti.tilemapShadows != null)
                         {
                             if (x + 1 < 160 && ti.tilemapShadows.GetTile(x + 1, y, 0) != -1) ti.tilemapShadows.SetTile(x + 1, y, 0, -1);
-                            if (y + 1 < 160 && ti.tilemapShadows.GetTile(x, y + 1, 0) != -1) ti.tilemapShadows.SetTile(x, y + 1, 0, -1);
+                            if(y + 1 < 160 && ti.tilemapShadows.GetTile(x, y + 1, 0) != -1) ti.tilemapShadows.SetTile(x, y + 1, 0, -1);
                             if (x + 1 < 160 && y + 1 < 160 && ti.tilemapShadows.GetTile(x + 1, y + 1, 0) != -1) ti.tilemapShadows.SetTile(x + 1, y + 1, 0, -1);
                         }
-                        if (td.wallCollider != null && td.wallCollider.gameObject != null) wallObjects.Add(td.wallCollider.gameObject);
+                        if(td.wallCollider != null && td.wallCollider.gameObject != null) wallObjects.Add(td.wallCollider.gameObject);
                         else
                         {
                             GameObject overlap = ti.IsOverlapping(new Vector2(x * 0.64f, y * 0.64f + 0.12f), "Wall");
@@ -1510,13 +1498,13 @@ namespace SorLlmNpc
             int borderExisting = 0;
             int borderOpenings = 0;
             int borderRebuilt = 0;
-            for (int x = xMin - 1; x <= xMax + 1; x++)
+            for (int x = n - 1; x <= n1 + 1; x++)
             {
-                for (int y = yMin - 1; y <= yMax + 1; y++)
+                for (int y = n2 - 1; y <= num + 1; y++)
                 {
-                    if (x > xMin - 1 && x < xMax + 1 && y > yMin - 1 && y < yMax + 1) continue;
+                    if (x > n - 1 && x < n1 + 1 && y > n2 - 1 && y < num + 1) continue;
                     TileData td = ti.tileArray[x, y];
-                    if (td == null) continue;
+                    if(td == null) continue;
                     if (td.wallMaterial == wallMaterialType.Door || td.wallMaterial == wallMaterialType.DoorOpen || td.wallMaterial == wallMaterialType.Window)
                     {
                         borderOpenings++;
@@ -1549,7 +1537,7 @@ namespace SorLlmNpc
                 {
                     for (int y = 0; y < 160; y++)
                     {
-                        if (x >= xMin - 1 && x <= xMax + 1 && y >= yMin - 1 && y <= yMax + 1) continue;
+                        if (x >= n - 1 && x <= n1 + 1 && y >= n2 - 1 && y <= num + 1) continue;
                         TileData otd = ti.tileArray[x, y];
                         if (otd == null || otd.wallMaterial == wallMaterialType.None || otd.destroyedWall) continue;
                         if (otd.wallCollider == null || otd.wallCollider.gameObject == null || !wallObjects.Contains(otd.wallCollider.gameObject)) continue;
@@ -1560,51 +1548,52 @@ namespace SorLlmNpc
                     }
                 }
             }
-            if (outsideRebuilt > 0) LogHyper("DEBUGROOM", "carve rebuilt outside wall tiles sharing deactivated merged colliders count=" + outsideRebuilt);
-            for (int x = xMin; x <= xMax; x++)
+            if (outsideRebuilt > 0) logh("DEBUGROOM", "carve rebuilt outside wall tiles sharing deactivated merged colliders count=" + outsideRebuilt);
+            for (int x = n; x <= n1; x++)
             {
-                try { ti.SetupFloorTile(x, yMin, 0); } catch { }
-                try { ti.SetupFloorTile(x, yMax, 0); } catch { }
+                try { ti.SetupFloorTile(x, n2, 0); } catch { }
+                try { ti.SetupFloorTile(x, num, 0); } catch { }
             }
-            for (int y = yMin; y <= yMax; y++)
-            {
-                try { ti.SetupFloorTile(xMin, y, 0); } catch { }
-                try { ti.SetupFloorTile(xMax, y, 0); } catch { }
+            for (int y = n2; y <= num; y++) {
+                try { ti.SetupFloorTile(n, y, 0); } catch { }
+                try { ti.SetupFloorTile(n1, y, 0); } catch { }
             }
-            if (ti.tilemapFloors != null) ti.tilemapFloors.Build();
+            if(ti.tilemapFloors != null) ti.tilemapFloors.Build();
             if (overlayCleared > 0)
             {
-                if (ti.tilemapFloors2 != null) ti.tilemapFloors2.Build();
+                if(ti.tilemapFloors2 != null) ti.tilemapFloors2.Build();
                 if (ti.tilemapFloors3 != null) ti.tilemapFloors3.Build();
                 if (ti.tilemapFloors4 != null) ti.tilemapFloors4.Build();
             }
             if (ti.tilemapWalls != null) ti.tilemapWalls.Build();
-            if (ti.tilemapWallTops != null) ti.tilemapWallTops.Build();
-            if (ti.tilemapShadows != null) ti.tilemapShadows.Build();
+            if(ti.tilemapWallTops != null) ti.tilemapWallTops.Build();
+            if(ti.tilemapShadows != null) ti.tilemapShadows.Build();
             ti.DirtyWalls();
-            LogHyper("DEBUGROOM", "carve done interior=" + xMin + ".." + xMax + "," + yMin + ".." + yMax + " wallsCleared=" + wallsCleared + " specialSkipped=" + specialSkipped + " floorsLaid=" + floorsLaid + " overlayCleared=" + overlayCleared + " wallObjectsOff=" + wallObjectsOff + " borderBuilt=" + borderBuilt + " borderExisting=" + borderExisting + " borderOpeningsSealed=" + borderOpenings + " borderRebuilt=" + borderRebuilt + " elapsedMs=" + (int)((Time.realtimeSinceStartup - startTime) * 1000f));
-            return true;
+            logh("DEBUGROOM", "carve done interior=" + n + ".." + n1 + "," + n2 + ".." + num + " wallsCleared=" + wallsCleared + " specialSkipped=" + specialSkipped + " floorsLaid=" + floorsLaid + " overlayCleared=" + overlayCleared + " wallObjectsOff=" + wallObjectsOff + " borderBuilt=" + borderBuilt + " borderExisting=" + borderExisting + " borderOpeningsSealed=" + borderOpenings + " borderRebuilt=" + borderRebuilt + " elapsedMs=" + (int)((Time.realtimeSinceStartup - f1) * 1000f));
+            bool tmp17 = true;
+            return tmp17;
         }
 
-        private Vector3 ChooseDebugRoomOriginLegacy(GameController gc, Vector3 playerPos)
+
+        private Vector3 test2(GameController gc, Vector3 playerPos)
         {
             Vector3 best = playerPos;
-            int bestScore = int.MaxValue;
-            float bestDist = float.MaxValue;
+            int n = int.MaxValue;
+            float f1 = float.MaxValue;
             for (float cx = 19.2f; cx <= 83.2f; cx += 6.4f)
             {
                 for (float cy = 12.8f; cy <= 57.6f; cy += 6.4f)
                 {
-                    int score = 0;
+                    int n1 = 0;
                     if (gc.objectRealList != null)
                     {
                         foreach (ObjectReal obj in gc.objectRealList)
                         {
                             if (obj == null || obj.destroyed || obj.tr == null) continue;
                             Vector3 p = obj.tr.position;
-                            if (p.x < cx - 19.2f || p.x > cx + 19.2f || p.y < cy - 9.6f || p.y > cy + 41.6f) continue;
+                            if(p.x < cx - 19.2f || p.x > cx + 19.2f || p.y < cy - 9.6f || p.y > cy + 41.6f) continue;
                             string low = (obj.objectName ?? "").ToLowerInvariant();
-                            score += (low == "wall" || low == "floor") ? 1 : 4;
+                            n1 += (low == "wall" || low == "floor") ? 1 : 4;
                         }
                     }
                     if (gc.agentList != null)
@@ -1613,176 +1602,176 @@ namespace SorLlmNpc
                         {
                             if (a == null || a.dead || a.isPlayer != 0 || a.tr == null) continue;
                             Vector3 p = a.tr.position;
-                            if (p.x >= cx - 19.2f && p.x <= cx + 19.2f && p.y >= cy - 9.6f && p.y <= cy + 41.6f) score += 8;
+                            if (p.x >= cx - 19.2f && p.x <= cx + 19.2f && p.y >= cy - 9.6f && p.y <= cy + 41.6f) n1 += 8;
                         }
                     }
                     float dist = Vector2.Distance(playerPos, new Vector2(cx, cy));
-                    if (score < bestScore || (score == bestScore && dist < bestDist))
+                    if (n1 < n || (n1 == n && dist < f1))
                     {
-                        bestScore = score;
-                        bestDist = dist;
+                        n = n1;
+                        f1 = dist;
                         best = new Vector3(cx, cy, 0f);
                     }
                 }
             }
-            LogHyper("DEBUGROOM", "origin chosen=" + best + " overlapScore=" + bestScore + " playerPos=" + playerPos + " footprint=x+-19.2 y-9.6..+41.6");
-            return best;
+            logh("DEBUGROOM", "origin chosen=" + best + " overlapScore=" + n + " playerPos=" + playerPos + " footprint=x+-19.2 y-9.6..+41.6");
+            var tmp18 = best;
+            return tmp18;
         }
 
-        private static string DebugRoomLevelKey(GameController gc)
+        private static string dbglvl(GameController gc)
         {
             if (gc == null || gc.sessionDataBig == null) return gc != null ? (gc.levelType ?? "") : "";
             return gc.sessionDataBig.curLevelActual + "|" + gc.sessionDataBig.curLevel + "|" + gc.sessionDataBig.curLevelEndless + "|" + (gc.levelType ?? "");
         }
 
-        private static void FillDebugContainer(ObjectReal container, string kind, string[] poolNames, int[] poolMin, int[] poolMax)
+        private static void dbgcont(ObjectReal container, string kind, string[] poolNames, int[] poolMin, int[] poolMax)
         {
             if (container == null || container.objectInvDatabase == null)
             {
-                LogHyper("DEBUGROOM", kind + " fill skipped, " + kind + " or objectInvDatabase null");
+                logh("DEBUGROOM", kind + " fill skipped, " + kind + " or objectInvDatabase null");
                 return;
             }
-            int pick = Rng.Next(poolNames.Length);
-            string itemName = poolNames[pick];
-            int count = poolMin[pick] >= poolMax[pick] ? poolMin[pick] : Rng.Next(poolMin[pick], poolMax[pick] + 1);
-            InvItem added = container.objectInvDatabase.AddItem(itemName, count);
+            int pick = rng1.Next(poolNames.Length);
+            string s = poolNames[pick];
+            int n = poolMin[pick] >= poolMax[pick] ? poolMin[pick] : rng1.Next(poolMin[pick], poolMax[pick] + 1);
+            InvItem added = container.objectInvDatabase.AddItem(s, n);
             if (added == null)
             {
-                LogHyper("DEBUGROOM", kind + " fill FAILED AddItem returned null item=" + itemName + " count=" + count + " " + kind + "=" + ShortIds.Label(container.objectName, container.GetInstanceID()));
+                logh("DEBUGROOM", kind + " fill FAILED AddItem returned null item=" + s + " count=" + n + " " + kind + "=" + idmini.Label(container.objectName, container.GetInstanceID()));
                 return;
             }
-            LogHyper("DEBUGROOM", kind + " filled " + kind + "=" + ShortIds.Label(container.objectName, container.GetInstanceID()) + " item=" + itemName + " count=" + count);
+            logh("DEBUGROOM", kind + " filled " + kind + "=" + idmini.Label(container.objectName, container.GetInstanceID()) + " item=" + s + " count=" + n);
         }
 
-        private static void FillDebugChest(ObjectReal chest)
+        private static void dbgchest(ObjectReal chest)
         {
             string[] poolNames = { "Pistol", "Shotgun", "Revolver", "Knife", "BaseballBat", "Crowbar", "Sword", "Axe", "Taser", "Grenade", "Fud", "HamSandwich", "BaconCheeseburger", "Banana", "Beer", "Whiskey", "Cocktail", "FirstAidKit", "BloodBag", "Antidote", "Lockpick", "Key", "SafeCombination", "HackingTool", "Wrench", "Handcuffs", "Cigarettes", "Laptop", "HardDrive", "CircuitBoard", "SignedBaseball", "Cologne", "Money" };
             int[] poolMin = { 8, 4, 4, 40, 40, 40, 40, 40, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 40, 1, 1, 1, 1, 1, 1, 1, 20 };
             int[] poolMax = { 24, 10, 10, 100, 100, 100, 100, 100, 1, 3, 5, 3, 2, 5, 4, 1, 1, 1, 1, 1, 5, 1, 1, 1, 100, 1, 3, 1, 1, 3, 1, 1, 80 };
-            FillDebugContainer(chest, "chest", poolNames, poolMin, poolMax);
+            dbgcont(chest, "chest", poolNames, poolMin, poolMax);
         }
 
-        private static void FillDebugTrash(ObjectReal trash)
+        private static void dbgtrash(ObjectReal trash)
         {
             string[] poolNames = { "Fud", "HotFud", "Banana", "BananaPeel", "HamSandwich", "BaconCheeseburger", "Beer", "Cigarettes", "CigaretteLighter", "Rag", "Rock", "CardboardBox", "Tooth", "Money" };
             int[] poolMin = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
             int[] poolMax = { 3, 2, 3, 2, 1, 1, 2, 3, 1, 1, 2, 1, 1, 15 };
-            FillDebugContainer(trash, "trash", poolNames, poolMin, poolMax);
+            dbgcont(trash, "trash", poolNames, poolMin, poolMax);
         }
 
-        private static int DebugChunkId(GameController gc)
+        private static int dbgchunk(GameController gc)
         {
-            int maxChunk = 900000;
+            int n = 900000;
             try
             {
                 if (gc != null && gc.loadLevel != null && gc.loadLevel.levelChunks != null)
                 {
                     foreach (Chunk chunk in gc.loadLevel.levelChunks)
                     {
-                        if (chunk != null && chunk.chunkID > maxChunk) maxChunk = chunk.chunkID;
+                        if (chunk != null && chunk.chunkID > n) n = chunk.chunkID;
                     }
                 }
             }
             catch { }
-            return maxChunk + 100;
+            return n + 100;
         }
 
-        private static void SetupDebugDoor(GameController gc, Door door, bool shell)
+        private static void dbgdoor(GameController gc, Door door, bool shell)
         {
             if (door == null) return;
-            int chunk = DebugChunkId(gc);
-            int owner = 990001;
+            int n = dbgchunk(gc);
+            int n1 = 990001;
             Vector3 pos = door.tr.position;
-            door.startingChunk = chunk;
+            door.startingChunk = n;
             door.startingSector = 0;
-            door.owner = owner;
+            door.owner = n1;
             door.extraVar = 8;
             Vector3 helperPos = new Vector3(pos.x, pos.y + 0.64f, pos.z);
             Vector3 helper2Pos = new Vector3(pos.x, pos.y + 0.26f, pos.z);
-            door.SpawnActions(helperPos, helper2Pos, owner, chunk, "N", 8, door.objectCollider != null ? door.objectCollider : door.GetComponent<BoxCollider2D>(), null);
+            door.SpawnActions(helperPos, helper2Pos, n1, n, "N", 8, door.objectCollider != null ? door.objectCollider : door.GetComponent<BoxCollider2D>(), null);
             door.canComeIn = false;
             door.noEntryCleared = false;
             door.immediateInteractions = false;
             if (!shell && door.doorHelper != null) door.doorHelper.tr.position = new Vector3(pos.x, pos.y + 6.4f, pos.z);
             if (!door.locked) door.Lock();
-            LogHyper("DEBUGROOM", "door setup " + ShortIds.Label(door.objectName, door.GetInstanceID()) + " shell=" + shell + " locked=" + door.locked + " owner=" + door.owner + " chunk=" + door.startingChunk + " canComeIn=" + door.canComeIn + " noEntryCleared=" + door.noEntryCleared + " dir=" + door.direction + " helperPos=" + (door.doorHelper != null ? door.doorHelper.tr.position.ToString() : "null"));
+            logh("DEBUGROOM", "door setup " + idmini.Label(door.objectName, door.GetInstanceID()) + " shell=" + shell + " locked=" + door.locked + " owner=" + door.owner + " chunk=" + door.startingChunk + " canComeIn=" + door.canComeIn + " noEntryCleared=" + door.noEntryCleared + " dir=" + door.direction + " helperPos=" + (door.doorHelper != null ? door.doorHelper.tr.position.ToString() : "null"));
         }
 
-        public void SpawnDebugRoom()
+        public void test1()
         {
             try
             {
                 GameController gc = GameController.gameController;
                 if (gc == null || gc.playerAgent == null || gc.spawnerMain == null)
                 {
-                    LogHyper("DEBUGROOM", "abort gc/player/spawner null");
-                    StatusLine = "Debug room: no player yet.";
+                    logh("DEBUGROOM", "abort gc/player/spawner null");
+                    statline = "Debug room: no player yet.";
                     return;
                 }
                 if (!gc.serverPlayer)
                 {
-                    LogHyper("DEBUGROOM", "abort not serverPlayer, single player only");
-                    StatusLine = "Debug room: single player only.";
+                    logh("DEBUGROOM", "abort not serverPlayer, single player only");
+                    statline = "Debug room: single player only.";
                     return;
                 }
                 Agent player = gc.playerAgent;
-                bool roomAlive = false;
+                bool ok1 = false;
                 if (gc.agentList != null)
                 {
                     foreach (Agent candidate in gc.agentList)
                     {
-                        string roomClass;
-                        if (candidate != null && DebugRoomAgents.TryGetValue(candidate.agentID, out roomClass) && candidate.agentName == roomClass) { roomAlive = true; break; }
+                        string s;
+                        if (candidate != null && DebugRoomAgents.TryGetValue(candidate.agentID, out s) && candidate.agentName == s) { ok1 = true; break; }
                     }
                 }
-                if (DebugRoomSpawned && roomAlive && DebugRoomLevel == DebugRoomLevelKey(gc))
+                if(dbgon && ok1 && dbglvl2 == dbglvl(gc))
                 {
-                    player.movement.Teleport(new Vector3(DebugRoomOrigin.x, DebugRoomOrigin.y - 1.6f, 0f));
-                    LogHyper("DEBUGROOM", "teleported player back to room origin=" + DebugRoomOrigin + " frozen=" + DebugRoomFrozen.Count);
-                    StatusLine = "Debug room.";
+                    player.movement.Teleport(new Vector3(dbgpos.x, dbgpos.y - 1.6f, 0f));
+                    logh("DEBUGROOM", "teleported player back to room origin=" + dbgpos + " frozen=" + DebugRoomFrozen.Count);
+                    statline = "Debug room.";
                     return;
                 }
                 DebugRoomFrozen.Clear();
                 DebugRoomAgents.Clear();
                 Vector3 origin;
-                int carveTileX;
-                int carveTileY;
-                string carveReason;
-                if (TryChooseCarveOrigin(gc, player.tr.position, out carveTileX, out carveTileY, out carveReason))
+                int n;
+                int n1;
+                string s1;
+                if (pickcarve(gc, player.tr.position, out n, out n1, out s1))
                 {
-                    origin = new Vector3(carveTileX * 0.64f, carveTileY * 0.64f, 0f);
-                    try { CarveDebugRoom(gc, carveTileX, carveTileY); }
+                    origin = new Vector3(n * 0.64f, n1 * 0.64f, 0f);
+                    try { dbgroom(gc, n, n1); }
                     catch (Exception ex) { LogError("DEBUGROOM", ex, "CarveDebugRoom partial, spawning at carve origin anyway"); }
                 }
                 else
                 {
-                    LogHyper("DEBUGROOM", "carve fallback reason=" + carveReason + " using legacy origin");
-                    origin = ChooseDebugRoomOriginLegacy(gc, player.tr.position);
+                    logh("DEBUGROOM", "carve fallback reason=" + s1 + " using legacy origin");
+                    origin = test2(gc, player.tr.position);
                 }
-                DebugRoomOrigin = origin;
-                DebugRoomLevel = DebugRoomLevelKey(gc);
+                dbgpos = origin;
+                dbglvl2 = dbglvl(gc);
                 string[] objectTypes = { "Door", "Safe", "ChestBasic", "TrashCan", "SwitchBasic", "Television", "Shelf", "SecurityCam" };
                 string[] classTypes = { "Cop", "Thief", "Bartender", "Shopkeeper", "Doctor", "Hacker", "Gangbanger", "Hobo", "Scientist", "UpperCruster" };
                 List<ObjectReal> spawnedObjects = new List<ObjectReal>();
                 List<Agent> spawnedAgents = new List<Agent>();
                 int objectOk = 0;
                 int agentOk = 0;
-                for (int col = 0; col < objectTypes.Length; col++)
-                {
+                for (int col = 0; col < objectTypes.Length; col++) {
                     for (int row = 0; row < 3; row++)
                     {
                         Vector3 pos = new Vector3(origin.x + (col - 3.5f) * 3.2f, origin.y + 4.8f + row * 3.2f, 0f);
                         try
                         {
                             ObjectReal obj = gc.spawnerMain.spawnObjectReal(pos, null, objectTypes[col]);
-                            if (obj == null) { LogHyper("DEBUGROOM", "object spawn null type=" + objectTypes[col] + " pos=" + pos); continue; }
+                            if (obj == null) { logh("DEBUGROOM", "object spawn null type=" + objectTypes[col] + " pos=" + pos); continue; }
                             Door door = obj as Door;
-                            if (door != null) SetupDebugDoor(gc, door, false);
+                            if (door != null) dbgdoor(gc, door, false);
                             Safe safe = obj as Safe;
-                            if (safe != null) { safe.startingChunk = DebugChunkId(gc); safe.locked = true; }
+                            if (safe != null) { safe.startingChunk = dbgchunk(gc); safe.locked = true; }
                             spawnedObjects.Add(obj);
                             objectOk++;
-                            LogHyper("DEBUGROOM", "object " + ShortIds.Label(obj.objectName, obj.GetInstanceID()) + " pos=" + obj.tr.position + " chunk=" + obj.startingChunk + " locked=" + ((door != null && door.locked) || (safe != null && safe.locked)));
+                            logh("DEBUGROOM", "object " + idmini.Label(obj.objectName, obj.GetInstanceID()) + " pos=" + obj.tr.position + " chunk=" + obj.startingChunk + " locked=" + ((door != null && door.locked) || (safe != null && safe.locked)));
                         }
                         catch (Exception ex) { LogError("DEBUGROOM", ex, "spawn object " + objectTypes[col]); }
                     }
@@ -1795,13 +1784,13 @@ namespace SorLlmNpc
                         try
                         {
                             Agent npc = gc.spawnerMain.SpawnAgent(pos, null, classTypes[col]);
-                            if (npc == null) { LogHyper("DEBUGROOM", "agent spawn null type=" + classTypes[col] + " pos=" + pos); continue; }
+                            if (npc == null) { logh("DEBUGROOM", "agent spawn null type=" + classTypes[col] + " pos=" + pos); continue; }
                             DebugRoomFrozen[npc.agentID] = npc.agentName;
                             DebugRoomAgents[npc.agentID] = npc.agentName;
-                            FreezeDebugRoomAgent(npc);
+                            dbgfreeze(npc);
                             spawnedAgents.Add(npc);
                             agentOk++;
-                            LogHyper("DEBUGROOM", "agent " + npc.agentName + " (" + npc.agentName + " #" + ShortIds.For(npc.agentName, npc.agentID) + ") id=" + npc.agentID + " pos=" + npc.tr.position);
+                            logh("DEBUGROOM", "agent " + npc.agentName + " (" + npc.agentName + " #" + idmini.For(npc.agentName, npc.agentID) + ") id=" + npc.agentID + " pos=" + npc.tr.position);
                         }
                         catch (Exception ex) { LogError("DEBUGROOM", ex, "spawn agent " + classTypes[col]); }
                     }
@@ -1814,11 +1803,9 @@ namespace SorLlmNpc
                 {
                     float bx = origin.x + ((b % 4) - 1.5f) * 9.6f;
                     float by = origin.y + 16f + (b / 4) * 9.6f;
-                    try
-                    {
+                    try {
                         int wallOk = 0;
-                        for (int t = -5; t <= 5; t++)
-                        {
+                        for (int t = -5; t <= 5; t++) {
                             float off = t * 0.64f;
                             Vector3[] wallPos = t == 5
                                 ? new Vector3[] { new Vector3(bx + off, by + 3.2f, 0f) }
@@ -1830,10 +1817,10 @@ namespace SorLlmNpc
                             if (t != 0 && t != -5 && t != 5 && gc.spawnerMain.spawnObjectReal(new Vector3(bx + off, by - 3.2f, 0f), null, "Bars") != null) wallOk++;
                         }
                         ObjectReal bDoor = gc.spawnerMain.spawnObjectReal(new Vector3(bx, by - 3.2f, 0f), null, "Door");
-                        if (bDoor != null)
+                        if(bDoor != null)
                         {
                             Door bd = bDoor as Door;
-                            if (bd != null) SetupDebugDoor(gc, bd, true);
+                            if (bd != null) dbgdoor(gc, bd, true);
                             spawnedObjects.Add(bDoor);
                         }
                         ObjectReal bObj = gc.spawnerMain.spawnObjectReal(new Vector3(bx - 1.6f, by + 1.6f, 0f), null, buildingObjects[b]);
@@ -1843,42 +1830,44 @@ namespace SorLlmNpc
                         {
                             DebugRoomFrozen[bNpc.agentID] = bNpc.agentName;
                             DebugRoomAgents[bNpc.agentID] = bNpc.agentName;
-                            FreezeDebugRoomAgent(bNpc);
+                            dbgfreeze(bNpc);
                             spawnedAgents.Add(bNpc);
                             agentOk++;
                         }
                         buildingOk++;
-                        LogHyper("DEBUGROOM", "building " + buildingTypes[b] + " shell center=" + bx + "," + by + " walls=" + wallOk + "/43 door=" + (bDoor != null ? ShortIds.Label(bDoor.objectName, bDoor.GetInstanceID()) : "null") + " interior=" + buildingObjects[b] + " npc=" + buildingNpcs[b]);
+                        logh("DEBUGROOM", "building " + buildingTypes[b] + " shell center=" + bx + "," + by + " walls=" + wallOk + "/43 door=" + (bDoor != null ? idmini.Label(bDoor.objectName, bDoor.GetInstanceID()) : "null") + " interior=" + buildingObjects[b] + " npc=" + buildingNpcs[b]);
                     }
                     catch (Exception ex) { LogError("DEBUGROOM", ex, "spawn building " + buildingTypes[b]); }
                 }
-                DebugRoomSpawned = true;
+                dbgon = true;
                 player.movement.Teleport(new Vector3(origin.x, origin.y - 1.6f, 0f));
-                StartCoroutine(DebugRoomKeys(spawnedAgents, spawnedObjects));
-                LogHyper("DEBUGROOM", "spawned objects=" + objectOk + "/24 agents=" + agentOk + "/32 buildings=" + buildingOk + "/12 spacing=3.2 origin=" + origin + " level=" + DebugRoomLevel);
-                StatusLine = "Debug room: " + objectOk + " objects, " + agentOk + " NPCs, " + buildingOk + " buildings. F9 returns here.";
+                StartCoroutine(dbgkeys(spawnedAgents, spawnedObjects));
+                logh("DEBUGROOM", "spawned objects=" + objectOk + "/24 agents=" + agentOk + "/32 buildings=" + buildingOk + "/12 spacing=3.2 origin=" + origin + " level=" + dbglvl2);
+                statline = "Debug room: " + objectOk + " objects, " + agentOk + " NPCs, " + buildingOk + " buildings. F9 returns here.";
             }
             catch (Exception ex) { LogError("DEBUGROOM", ex, "SpawnDebugRoom"); }
         }
 
-        private static void FillDebugSafe(ObjectReal safe)
+
+        private static void dbgsafe(ObjectReal safe)
         {
             string[] poolNames = { "Money", "SignedBaseball", "Cologne", "Laptop", "HardDrive", "CircuitBoard", "Grenade", "FirstAidKit" };
             int[] poolMin = { 40, 1, 1, 1, 1, 1, 1, 1 };
             int[] poolMax = { 150, 1, 1, 1, 1, 2, 2, 1 };
-            FillDebugContainer(safe, "safe", poolNames, poolMin, poolMax);
+            dbgcont(safe, "safe", poolNames, poolMin, poolMax);
         }
 
-        private IEnumerator DebugRoomKeys(List<Agent> agents, List<ObjectReal> objects)
+
+        private IEnumerator dbgkeys(List<Agent> agents, List<ObjectReal> objects)
         {
             GameController keysGc = GameController.gameController;
-            string keysLevel = keysGc != null ? DebugRoomLevelKey(keysGc) : "";
+            string s = keysGc != null ? dbglvl(keysGc) : "";
             yield return new WaitForSeconds(1f);
             GameController keysGcAfter = GameController.gameController;
-            string keysLevelAfter = keysGcAfter != null ? DebugRoomLevelKey(keysGcAfter) : "";
-            if (keysLevel != keysLevelAfter)
+            string s1 = keysGcAfter != null ? dbglvl(keysGcAfter) : "";
+            if (s != s1)
             {
-                LogHyper("DEBUGROOM", "keys/fill aborted, floor changed during wait " + keysLevel + " -> " + keysLevelAfter);
+                logh("DEBUGROOM", "keys/fill aborted, floor changed during wait " + s + " -> " + s1);
                 yield break;
             }
             foreach (ObjectReal container in objects)
@@ -1886,9 +1875,9 @@ namespace SorLlmNpc
                 try
                 {
                     if (container == null || container.destroyed) continue;
-                    if (container is ChestBasic) FillDebugChest(container);
-                    else if (container is TrashCan) FillDebugTrash(container);
-                    else if (container is Safe) FillDebugSafe(container);
+                    if (container is ChestBasic) dbgchest(container);
+                    else if (container is TrashCan) dbgtrash(container);
+                    else if (container is Safe) dbgsafe(container);
                 }
                 catch (Exception ex) { LogError("DEBUGROOM", ex, "deferred container fill"); }
             }
@@ -1905,7 +1894,7 @@ namespace SorLlmNpc
                 try
                 {
                     if (npc == null || npc.dead || npc.inventory == null) continue;
-                    if (InventoryTotal(npc) == 0) npc.inventory.FillAgent();
+                    if (invtot(npc) == 0) npc.inventory.FillAgent();
                     if (doorChunks.Count > 0)
                     {
                         InvItem key = npc.inventory.AddItem("Key", 1);
@@ -1918,70 +1907,72 @@ namespace SorLlmNpc
                     foreach (int chunk in safeChunks)
                     {
                         InvItem combo = npc.inventory.AddItem("SafeCombination", 1);
-                        if (combo != null)
+                        if(combo != null)
                         {
                             combo.specificChunk = chunk;
                             if (!combo.chunks.Contains(chunk)) combo.chunks.Add(chunk);
                         }
                     }
-                    if (DebugRoomFrozen.ContainsKey(npc.agentID)) FreezeDebugRoomAgent(npc);
-                    LogHyper("DEBUGROOM", "keys given npc=" + npc.agentName + "/" + npc.agentID + " doorChunks=[" + string.Join(",", doorChunks.ConvertAll(c => c.ToString()).ToArray()) + "] safeChunks=[" + string.Join(",", safeChunks.ConvertAll(c => c.ToString()).ToArray()) + "] inventory{" + InventoryState(npc) + "}");
+                    if (DebugRoomFrozen.ContainsKey(npc.agentID)) dbgfreeze(npc);
+                    logh("DEBUGROOM", "keys given npc=" + npc.agentName + "/" + npc.agentID + " doorChunks=[" + string.Join(",", doorChunks.ConvertAll(c => c.ToString()).ToArray()) + "] safeChunks=[" + string.Join(",", safeChunks.ConvertAll(c => c.ToString()).ToArray()) + "] inventory{" + invinfo(npc) + "}");
                 }
                 catch (Exception ex) { LogError("DEBUGROOM", ex, "DebugRoomKeys " + (npc != null ? npc.agentName : "null")); }
             }
         }
 
-        public void OpenChat(Agent agent)
+
+        public void chatopen(Agent agent)
         {
-            LogHyper("CHAT", "OpenChat begin previousChat=" + AgentState(ChatAgent) + " newAgent=" + AgentState(agent) + " receiveEnabledBefore=" + ReceiveEnabled + " receiveAgentId=" + ReceiveAgentId);
-            if (ReceiveEnabled && agent != null && ReceiveAgentId != agent.agentID) { ReceiveEnabled = false; ReceiveAgentId = -1; ReceiveAmount = 0; }
-            ChatAgent = agent;
+            logh("CHAT", "OpenChat begin previousChat=" + npcstate(chatnpc) + " newAgent=" + npcstate(agent) + " receiveEnabledBefore=" + rcvon + " receiveAgentId=" + rcvid);
+            if (rcvon && agent != null && rcvid != agent.agentID) { rcvon = false; rcvid = -1; rcvamt = 0; }
+            chatnpc = agent;
             agent.tempDontMove = true;
-            ChatSheet = GetOrCreateSheet(agent);
-            agent.agentRealName = ChatSheet.ClassName + " (" + ChatSheet.Name + " " + (ChatSheet.Gender == "female" ? "\u2640" : "\u2642") + ")";
-            if (ChatSheet.Gender == "female" && agent.agentHitboxScript != null)
+            chatsheet1 = getsheet1(agent);
+            agent.agentRealName = chatsheet1.ClassName + " (" + chatsheet1.Name + " " + (chatsheet1.Gender == "female" ? "\u2640" : "\u2642") + ")";
+            if (chatsheet1.Gender == "female" && agent.agentHitboxScript != null)
             {
                 agent.agentHitboxScript.facialHairType = "None";
                 if (agent.agentHitboxScript.facialHair != null) agent.agentHitboxScript.facialHair.gameObject.SetActive(false);
                 if (agent.agentHitboxScript.facialHairWB != null) agent.agentHitboxScript.facialHairWB.gameObject.SetActive(false);
             }
-            InputText = "";
-            Waiting = false;
-            StatusLine = "";
+            inptext = "";
+            iswait = false;
+            statline = "";
             Agent player = GameController.gameController.playerAgent;
-            PlayerHealthAtOpen = player != null ? player.health : 100f;
+            plrhp0 = player != null ? player.health : 100f;
             if (player != null && player.agentHitboxScript != null && !string.IsNullOrEmpty(player.agentHitboxScript.facialHairType) && player.agentHitboxScript.facialHairType != "None")
             {
-                SessionPlayerGender = "male";
+                sesgender = "male";
             }
-            else if (PlayerGender.Value == "male" || PlayerGender.Value == "female")
+            else if (plrgender.Value == "male" || plrgender.Value == "female")
             {
-                SessionPlayerGender = PlayerGender.Value;
+                sesgender = plrgender.Value;
             }
             else
             {
-                SessionPlayerGender = "male";
+                sesgender = "male";
             }
-            LogHyper("CHAT", "OpenChat done sheet{" + SheetState(ChatSheet) + "} playerGender=" + SessionPlayerGender + " playerHealthAtOpen=" + F(PlayerHealthAtOpen) + " npc=" + AgentState(ChatAgent) + " player=" + AgentState(player));
-            LogNearbySnapshot("CHAT-OPEN", ChatAgent);
-            ShowPlayerBox();
+            logh("CHAT", "OpenChat done sheet{" + npcinfo(chatsheet1) + "} playerGender=" + sesgender + " playerHealthAtOpen=" + F(plrhp0) + " npc=" + npcstate(chatnpc) + " player=" + npcstate(player));
+            lognear("CHAT-OPEN", chatnpc);
+            sayplr();
         }
 
-        public void ShowPlayerBox()
+
+        public void sayplr()
         {
             try
             {
                 Agent player = GameController.gameController.playerAgent;
-                if (player != null) player.Say(InputText.Length > 0 ? InputText : " ");
+                if (player != null) player.Say(inptext.Length > 0 ? inptext : " ");
             }
             catch (Exception ex) { LogWarning("ShowPlayerBox failed: " + ex.Message); LogError("CHAT", ex, "ShowPlayerBox"); }
         }
 
-        public void CloseChat(string reason = "unspecified")
+        public void chatbye(string reason = "unspecified")
         {
-            LogHyper("CHAT", "CloseChat reason=" + Esc(reason) + " waiting=" + Waiting + " input=" + Esc(InputText) + " receiveEnabledBefore=" + ReceiveEnabled + " receiveAgentId=" + ReceiveAgentId + " sheet{" + SheetState(ChatSheet) + "} npc=" + AgentState(ChatAgent));
-            Agent closingAgent = ChatAgent;
-            if (closingAgent != null)
+            logh("CHAT", "CloseChat reason=" + Esc(reason) + " waiting=" + iswait + " input=" + Esc(inptext) + " receiveEnabledBefore=" + rcvon + " receiveAgentId=" + rcvid + " sheet{" + npcinfo(chatsheet1) + "} npc=" + npcstate(chatnpc));
+            Agent closingAgent = chatnpc;
+            if(closingAgent != null)
             {
                 closingAgent.tempDontMove = DebugRoomFrozen.ContainsKey(closingAgent.agentID);
                 Agent closingPlayer = GameController.gameController != null ? GameController.gameController.playerAgent : null;
@@ -1989,31 +1980,32 @@ namespace SorLlmNpc
                 {
                     closingAgent.interactingAgent = null;
                     closingAgent.someoneInteracting = false;
-                    LogHyper("CHAT", "CloseChat cleared stale interactingAgent npc=" + closingAgent.agentName + "/" + closingAgent.agentID);
+                    logh("CHAT", "CloseChat cleared stale interactingAgent npc=" + closingAgent.agentName + "/" + closingAgent.agentID);
                 }
             }
-            ChatAgent = null;
-            ChatSheet = null;
-            Waiting = false;
-            ShowLog = false;
+            chatnpc = null;
+            chatsheet1 = null;
+            iswait = false;
+            showlog1 = false;
             try
             {
                 GameController gc = GameController.gameController;
                 if (gc != null && gc.playerAgent != null) gc.playerAgent.Say("");
             }
             catch (Exception ex) { LogError("CHAT", ex, "CloseChat clearing player bubble"); }
-            LogHyper("CHAT", "CloseChat done receiveEnabled=" + ReceiveEnabled + " receiveAgentId=" + ReceiveAgentId);
-            if (reason != "GiveItem pressed") StartCoroutine(RestoreInteractionAfterChat(closingAgent));
+            logh("CHAT", "CloseChat done receiveEnabled=" + rcvon + " receiveAgentId=" + rcvid);
+            if (reason != "GiveItem pressed") StartCoroutine(fixinteract(closingAgent));
         }
 
-        private IEnumerator RestoreInteractionAfterChat(Agent closingAgent)
+
+        private IEnumerator fixinteract(Agent closingAgent)
         {
             yield return null;
             yield return null;
             try
             {
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                if (player != null && player.interactionHelper != null && ChatAgent == null && player.interactingAgent == null && !player.interactionHelper.clientInteracting)
+                if (player != null && player.interactionHelper != null && chatnpc == null && player.interactingAgent == null && !player.interactionHelper.clientInteracting)
                 {
                     player.interactionHelper.interactionObject = null;
                     player.interactionHelper.interactionAgent = null;
@@ -2024,39 +2016,42 @@ namespace SorLlmNpc
                     player.interactionHelper.interactingCounter = false;
                     if (player.interactionHelper.boxCollider2D != null) player.interactionHelper.boxCollider2D.size = new Vector2(0.98f, 0.98f);
                     player.StartCoroutine(player.interactionHelper.RefreshMe());
-                    LogHyper("CHAT", "interaction refresh restored after close npc=" + (closingAgent != null ? closingAgent.agentName + "/" + closingAgent.agentID : "none") + " triggerCount=" + player.interactionHelper.TriggerList.Count);
+                    logh("CHAT", "interaction refresh restored after close npc=" + (closingAgent != null ? closingAgent.agentName + "/" + closingAgent.agentID : "none") + " triggerCount=" + player.interactionHelper.TriggerList.Count);
                 }
             }
             catch (Exception ex) { LogError("CHAT", ex, "RestoreInteractionAfterChat"); }
         }
 
-        public static Sheet GetOrCreateSheet(Agent agent)
+        public static npc1 getsheet1(Agent agent)
         {
-            Sheet sheet;
-            int sheetKey = agent.GetInstanceID();
-            if (Sheets.TryGetValue(sheetKey, out sheet))
+            npc1 sheet;
+            int n = agent.GetInstanceID();
+            if (Sheets.TryGetValue(n, out sheet))
             {
                 if (sheet.ClassName == agent.agentName)
                 {
-                    return sheet;
+                    var tmp19 = sheet;
+                    return tmp19;
                 }
-                LogHyper("SHEET", "cache class mismatch agentId=" + agent.agentID + " cachedClass=" + sheet.ClassName + " agentClass=" + agent.agentName + " cached{" + SheetState(sheet) + "} agent=" + AgentState(agent));
-                Sheets.Remove(sheetKey);
+                logh("SHEET", "cache class mismatch agentId=" + agent.agentID + " cachedClass=" + sheet.ClassName + " agentClass=" + agent.agentName + " cached{" + npcinfo(sheet) + "} agent=" + npcstate(agent));
+                Sheets.Remove(n);
             }
-            Sheet loaded = LoadSheet(agent);
-            sheet = loaded ?? Personality.Generate(agent);
-            Sheets[sheetKey] = sheet;
-            if (loaded != null && Personality.MigrateVoiceHook(sheet)) { try { SaveSheets(); } catch { } }
-            LogHyper("SHEET", "created source=" + (loaded != null ? "disk" : "generated") + " sheet{" + SheetState(sheet) + "} agent=" + AgentState(agent) + " cachedSheets=" + Sheets.Count);
-            return sheet;
+            npc1 loaded = loadnpc(agent);
+            sheet = loaded ?? fuck.Generate(agent);
+            Sheets[n] = sheet;
+            if (loaded != null && fuck.fixvoice(sheet)) { try { savenpcs(); } catch { } }
+            logh("SHEET", "created source=" + (loaded != null ? "disk" : "generated") + " sheet{" + npcinfo(sheet) + "} agent=" + npcstate(agent) + " cachedSheets=" + Sheets.Count);
+            var tmp20 = sheet;
+            return tmp20;
         }
 
-        private static string SheetPath()
+        private static string npcpath()
         {
             return System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "SorLlmNpc-sheets.txt");
         }
 
-        public static void LogTask(string verb, bool ok, string reason)
+
+        public static void logtsk(string verb, bool ok, string reason)
         {
             try
             {
@@ -2066,9 +2061,9 @@ namespace SorLlmNpc
         }
 
 
-        public static bool VerboseEnabled()
+        public static bool verbon()
         {
-            return VerboseLogging == null || VerboseLogging.Value;
+            return verblog == null || verblog.Value;
         }
 
         public static string Esc(string value)
@@ -2082,20 +2077,20 @@ namespace SorLlmNpc
             return value.ToString("0.00");
         }
 
-        public static void LogHyper(string category, string message)
+        public static void logh(string category, string message)
         {
-            if (!VerboseEnabled() || Instance == null) return;
+            if (!verbon() || Instance == null) return;
             try { Instance.Logger.LogInfo("[HYPER t=" + F(Time.time) + " frame=" + Time.frameCount + " " + category + "] " + message); }
             catch { }
         }
 
-        public static void LogHyperBlock(string category, string title, string body)
+        public static void loghb(string category, string title, string body)
         {
-            if (!VerboseEnabled() || Instance == null) return;
+            if (!verbon() || Instance == null) return;
             try
             {
-                string safeBody = body ?? "<null>";
-                Instance.Logger.LogInfo("[HYPER t=" + F(Time.time) + " frame=" + Time.frameCount + " " + category + "] BEGIN " + title + " chars=" + safeBody.Length + " lines=" + safeBody.Split('\n').Length + "\n" + safeBody + "\n[HYPER " + category + "] END " + title);
+                string s = body ?? "<null>";
+                Instance.Logger.LogInfo("[HYPER t=" + F(Time.time) + " frame=" + Time.frameCount + " " + category + "] BEGIN " + title + " chars=" + s.Length + " lines=" + s.Split('\n').Length + "\n" + s + "\n[HYPER " + category + "] END " + title);
             }
             catch { }
         }
@@ -2107,75 +2102,75 @@ namespace SorLlmNpc
             catch { }
         }
 
-        public static bool IsDurabilityItem(InvItem item)
+        public static bool durachk(InvItem item)
         {
             return item != null && (item.isWeapon || item.weaponCode != weaponType.None || item.isArmor || item.isArmorHead || item.hasCharges || item.rechargeAmount != 0 || !string.IsNullOrEmpty(item.armorDepletionType) || !item.stackable);
         }
 
-        public static string ItemCountLabel(InvItem item)
+        public static string cntlbl(InvItem item)
         {
             if (item == null) return "";
-            return IsDurabilityItem(item) ? item.invItemName : item.invItemName + " x" + item.invItemCount;
+            return durachk(item) ? item.invItemName : item.invItemName + " x" + item.invItemCount;
         }
 
-        public static string InventoryState(Agent agent)
+        public static string invinfo(Agent agent)
         {
             if (agent == null) return "<null agent>";
             try
             {
                 List<string> parts = new List<string>();
-                int total = 0;
+                int n = 0;
                 foreach (InvItem item in agent.inventory.InvItemList)
             {
                 if (item == null || string.IsNullOrEmpty(item.invItemName) || item.invItemCount <= 0) continue;
-                parts.Add(ItemCountLabel(item));
-                    total += IsDurabilityItem(item) ? 1 : item.invItemCount;
+                parts.Add(cntlbl(item));
+                    n += durachk(item) ? 1 : item.invItemCount;
                 }
-                string weapon = agent.inventory.equippedWeapon != null ? agent.inventory.equippedWeapon.invItemName : "none";
-                return "total=" + total + " weapon=" + weapon + " items=[" + string.Join(", ", parts.ToArray()) + "]";
+                string s = agent.inventory.equippedWeapon != null ? agent.inventory.equippedWeapon.invItemName : "none";
+                return "total=" + n + " weapon=" + s + " items=[" + string.Join(", ", parts.ToArray()) + "]";
             }
             catch (Exception ex) { return "<inventory error " + ex.Message + ">"; }
         }
 
-        public static string GoalsState(Agent agent)
+        public static string goalsinfo(Agent agent)
         {
             if (agent == null || agent.brain == null || agent.brain.Goals == null) return "<no brain/goals>";
             try
             {
                 List<string> parts = new List<string>();
-                foreach (Goal goal in agent.brain.Goals) parts.Add(GoalState(goal, 0));
+                foreach (Goal goal in agent.brain.Goals) parts.Add(goalinfo(goal, 0));
                 return "count=" + parts.Count + " [" + string.Join(" | ", parts.ToArray()) + "]";
             }
             catch (Exception ex) { return "<goals error " + ex.Message + ">"; }
         }
 
-        private static string GoalState(Goal goal, int depth)
+        private static string goalinfo(Goal goal, int depth)
         {
             if (goal == null) return "<null goal>";
             string text = goal.GetType().Name + "(name=" + goal.goalName + " code=" + goal.goalCode + " state=" + goal.goalState + "/" + goal.goalStateCode + " base=" + goal.baseGoal;
             if (depth < 3 && goal.SubGoals != null && goal.SubGoals.Count > 0)
             {
                 List<string> subs = new List<string>();
-                foreach (Goal sub in goal.SubGoals) subs.Add(GoalState(sub, depth + 1));
+                foreach (Goal sub in goal.SubGoals) subs.Add(goalinfo(sub, depth + 1));
                 text += " subs=[" + string.Join(" | ", subs.ToArray()) + "]";
             }
             return text + ")";
         }
 
-        public static string ObjectState(ObjectReal obj)
+        public static string objinfo(ObjectReal obj)
         {
             if (obj == null) return "<null object>";
             try
             {
-                string extra = "";
+                string s = "";
                 Door door = obj as Door;
-                if (door != null) extra = " locked=" + door.locked + " noEntryCleared=" + door.noEntryCleared + " canComeIn=" + door.canComeIn;
-                return obj.objectName + " (" + obj.GetInstanceID() + ") pos=" + obj.tr.position + " destroyed=" + obj.destroyed + " active=" + obj.gameObject.activeInHierarchy + " owner=" + obj.owner + " objectAgent=" + (obj.objectAgent != null ? obj.objectAgent.agentName + "/" + obj.objectAgent.agentID : "none") + extra;
+                if (door != null) s = " locked=" + door.locked + " noEntryCleared=" + door.noEntryCleared + " canComeIn=" + door.canComeIn;
+                return obj.objectName + " (" + obj.GetInstanceID() + ") pos=" + obj.tr.position + " destroyed=" + obj.destroyed + " active=" + obj.gameObject.activeInHierarchy + " owner=" + obj.owner + " objectAgent=" + (obj.objectAgent != null ? obj.objectAgent.agentName + "/" + obj.objectAgent.agentID : "none") + s;
             }
             catch (Exception ex) { return "<object error " + ex.Message + ">"; }
         }
 
-        public static string ItemState(Item item)
+        public static string iteminfo(Item item)
         {
             if (item == null) return "<null item>";
             try
@@ -2185,46 +2180,46 @@ namespace SorLlmNpc
             catch (Exception ex) { return "<item error " + ex.Message + ">"; }
         }
 
-        public static string AgentState(Agent agent)
+        public static string npcstate(Agent agent)
         {
             if (agent == null) return "<null agent>";
             try
             {
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                string relToPlayer = "n/a";
+                string s = "n/a";
                 if (player != null && agent != player)
                 {
-                    try { relToPlayer = agent.relationships.GetRel(player); } catch (Exception ex) { relToPlayer = "<rel error " + ex.Message + ">"; }
+                    try { s = agent.relationships.GetRel(player); } catch (Exception ex) { s = "<rel error " + ex.Message + ">"; }
                 }
-                float distToPlayer = player != null && agent.tr != null && player.tr != null ? Vector2.Distance(agent.tr.position, player.tr.position) : -1f;
-                return "id=" + agent.agentID + " class=" + agent.agentName + " realName=" + Esc(agent.agentRealName) + " isPlayer=" + agent.isPlayer + " dead=" + agent.dead + " health=" + F(agent.health) + "/" + F(agent.healthMax) + " pos=" + agent.tr.position + " distToPlayer=" + F(distToPlayer) + " relToPlayer=" + relToPlayer + " job=" + Esc(agent.job) + " jobCode=" + agent.jobCode + " jobBig=" + Esc(agent.jobBig) + " defaultGoal=" + Esc(agent.defaultGoal) + " previousDefaultGoal=" + Esc(agent.previousDefaultGoal) + " agentActive=" + agent.agentActive + " tempDontMove=" + agent.tempDontMove + " assignedPos=" + agent.assignedPos + " assignedObject=" + ObjectState(agent.assignedObject) + " assignedAgent=" + (agent.assignedAgent != null ? agent.assignedAgent.agentName + "/" + agent.assignedAgent.agentID : "none") + " opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID + " dead=" + agent.opponent.dead : "none") + " opponentID=" + agent.opponentID + " goGettingTarget=" + ItemState(agent.goGettingTarget) + " ownerID=" + agent.ownerID + " slaveOwners=" + (agent.slaveOwners != null ? agent.slaveOwners.Count : -1) + " slavesOwned=" + (agent.slavesOwned != null ? agent.slavesOwned.Count : -1) + " enslavedByPlayer=" + agent.enslavedByPlayer + " inventory{" + InventoryState(agent) + "} goals{" + GoalsState(agent) + "}";
+                float f1 = player != null && agent.tr != null && player.tr != null ? Vector2.Distance(agent.tr.position, player.tr.position) : -1f;
+                return "id=" + agent.agentID + " class=" + agent.agentName + " realName=" + Esc(agent.agentRealName) + " isPlayer=" + agent.isPlayer + " dead=" + agent.dead + " health=" + F(agent.health) + "/" + F(agent.healthMax) + " pos=" + agent.tr.position + " distToPlayer=" + F(f1) + " relToPlayer=" + s + " job=" + Esc(agent.job) + " jobCode=" + agent.jobCode + " jobBig=" + Esc(agent.jobBig) + " defaultGoal=" + Esc(agent.defaultGoal) + " previousDefaultGoal=" + Esc(agent.previousDefaultGoal) + " agentActive=" + agent.agentActive + " tempDontMove=" + agent.tempDontMove + " assignedPos=" + agent.assignedPos + " assignedObject=" + objinfo(agent.assignedObject) + " assignedAgent=" + (agent.assignedAgent != null ? agent.assignedAgent.agentName + "/" + agent.assignedAgent.agentID : "none") + " opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID + " dead=" + agent.opponent.dead : "none") + " opponentID=" + agent.opponentID + " goGettingTarget=" + iteminfo(agent.goGettingTarget) + " ownerID=" + agent.ownerID + " slaveOwners=" + (agent.slaveOwners != null ? agent.slaveOwners.Count : -1) + " slavesOwned=" + (agent.slavesOwned != null ? agent.slavesOwned.Count : -1) + " enslavedByPlayer=" + agent.enslavedByPlayer + " inventory{" + invinfo(agent) + "} goals{" + goalsinfo(agent) + "}";
             }
             catch (Exception ex) { return "<agent state error " + ex.ToString() + ">"; }
         }
 
-        public static string SheetState(Sheet sheet)
+        public static string npcinfo(npc1 sheet)
         {
             if (sheet == null) return "<null sheet>";
-            return "agentId=" + sheet.AgentId + " class=" + sheet.ClassName + " name=" + sheet.Name + " gender=" + sheet.Gender + " traits=[" + string.Join(", ", sheet.Traits.ToArray()) + "] likes=[" + string.Join(", ", sheet.Likes.ToArray()) + "] dislikes=[" + string.Join(", ", sheet.Dislikes.ToArray()) + "] stubbornness=" + sheet.Charisma + " morals=" + sheet.Morals + " rel=" + sheet.Rel + " relTag=" + RelTag(sheet.Rel) + " failCount=" + sheet.FailCount + " historyCount=" + sheet.History.Count;
+            return "agentId=" + sheet.AgentId + " class=" + sheet.ClassName + " name=" + sheet.Name + " gender=" + sheet.Gender + " traits=[" + string.Join(", ", sheet.Traits.ToArray()) + "] likes=[" + string.Join(", ", sheet.Likes.ToArray()) + "] dislikes=[" + string.Join(", ", sheet.Dislikes.ToArray()) + "] stubbornness=" + sheet.Charisma + " morals=" + sheet.Morals + " rel=" + sheet.Rel + " relTag=" + reltag(sheet.Rel) + " failCount=" + sheet.FailCount + " historyCount=" + sheet.History.Count;
         }
 
-        public static string ParsedState(ParsedReply parsed)
+        public static string parsestate(replydata parsed)
         {
             if (parsed == null) return "<null parsed>";
             return "reply=" + Esc(parsed.Reply) + " verb=" + Esc(parsed.Verb) + " target=" + Esc(parsed.Target) + " amount=" + parsed.Amount + " amountRaw=" + parsed.AmountRaw + " amountSet=" + parsed.AmountSet + " relChange=" + parsed.RelChange;
         }
 
-        public static void LogNearbySnapshot(string category, Agent npc)
+        public static void lognear(string category, Agent npc)
         {
-            if (!VerboseEnabled() || npc == null) return;
+            if (!verbon() || npc == null) return;
             try
             {
                 GameController gc = GameController.gameController;
                 List<KeyValuePair<float, string>> people = new List<KeyValuePair<float, string>>();
-                int peopleScanned = 0;
+                int n = 0;
                 foreach (Agent other in gc.agentList)
                 {
-                    peopleScanned++;
+                    n++;
                     if (other == null || other == npc) continue;
                     float dist = Vector2.Distance(npc.tr.position, other.tr.position);
                     if (dist > 25f) continue;
@@ -2233,100 +2228,100 @@ namespace SorLlmNpc
                 people.Sort((a, b) => a.Key.CompareTo(b.Key));
                 List<string> peopleParts = new List<string>();
                 for (int i = 0; i < people.Count && i < 40; i++) peopleParts.Add(people[i].Value);
-                LogHyper(category, "NEARBY-PEOPLE scanned=" + peopleScanned + " within25m=" + people.Count + " shown=" + peopleParts.Count + " [" + string.Join(" | ", peopleParts.ToArray()) + "]");
+                logh(category, "NEARBY-PEOPLE scanned=" + n + " within25m=" + people.Count + " shown=" + peopleParts.Count + " [" + string.Join(" | ", peopleParts.ToArray()) + "]");
 
                 List<KeyValuePair<float, string>> objects = new List<KeyValuePair<float, string>>();
-                int objectsScanned = 0;
-                int objectsExcluded = 0;
+                int n1 = 0;
+                int n2 = 0;
                 foreach (ObjectReal obj in gc.objectRealList)
                 {
-                    objectsScanned++;
-                    if (obj == null || string.IsNullOrEmpty(obj.objectName)) { objectsExcluded++; continue; }
+                    n1++;
+                    if (obj == null || string.IsNullOrEmpty(obj.objectName)) { n2++; continue; }
                     string low = obj.objectName.ToLowerInvariant();
-                    if (low == "wall" || low == "floor") { objectsExcluded++; continue; }
+                    if (low == "wall" || low == "floor") { n2++; continue; }
                     float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
                     if (dist > 25f) continue;
-                    objects.Add(new KeyValuePair<float, string>(dist, ObjectState(obj) + " dist=" + F(dist)));
+                    objects.Add(new KeyValuePair<float, string>(dist, objinfo(obj) + " dist=" + F(dist)));
                 }
                 objects.Sort((a, b) => a.Key.CompareTo(b.Key));
                 List<string> objectParts = new List<string>();
                 for (int i = 0; i < objects.Count && i < 60; i++) objectParts.Add(objects[i].Value);
-                LogHyper(category, "NEARBY-OBJECTS scanned=" + objectsScanned + " excluded=" + objectsExcluded + " within25m=" + objects.Count + " shown=" + objectParts.Count + " [" + string.Join(" | ", objectParts.ToArray()) + "]");
+                logh(category, "NEARBY-OBJECTS scanned=" + n1 + " excluded=" + n2 + " within25m=" + objects.Count + " shown=" + objectParts.Count + " [" + string.Join(" | ", objectParts.ToArray()) + "]");
 
                 List<KeyValuePair<float, string>> floor = new List<KeyValuePair<float, string>>();
-                int floorScanned = 0;
+                int num = 0;
                 foreach (Item item in gc.itemList)
                 {
-                    floorScanned++;
+                    num++;
                     if (item == null || item.invItem == null) continue;
                     float dist = Vector2.Distance(npc.tr.position, item.tr.position);
                     if (dist > 25f) continue;
-                    floor.Add(new KeyValuePair<float, string>(dist, ItemState(item) + " dist=" + F(dist)));
+                    floor.Add(new KeyValuePair<float, string>(dist, iteminfo(item) + " dist=" + F(dist)));
                 }
                 floor.Sort((a, b) => a.Key.CompareTo(b.Key));
                 List<string> floorParts = new List<string>();
                 for (int i = 0; i < floor.Count && i < 40; i++) floorParts.Add(floor[i].Value);
-                LogHyper(category, "NEARBY-FLOOR scanned=" + floorScanned + " within25m=" + floor.Count + " shown=" + floorParts.Count + " [" + string.Join(" | ", floorParts.ToArray()) + "]");
+                logh(category, "NEARBY-FLOOR scanned=" + num + " within25m=" + floor.Count + " shown=" + floorParts.Count + " [" + string.Join(" | ", floorParts.ToArray()) + "]");
             }
             catch (Exception ex) { LogError(category, ex, "nearby snapshot"); }
         }
 
-        public static void SaveSheets()
+        public static void savenpcs()
         {
             try
             {
                 List<string> lines = new List<string>();
                 try
                 {
-                    string existingPath = SheetPath();
-                    if (System.IO.File.Exists(existingPath))
+                    string s = npcpath();
+                    if (System.IO.File.Exists(s))
                     {
-                        bool keepBlock = false;
-                        foreach (string existingLine in System.IO.File.ReadAllLines(existingPath))
+                        bool ok1 = false;
+                        foreach (string existingLine in System.IO.File.ReadAllLines(s))
                         {
                             if (existingLine.StartsWith("SHEET|"))
                             {
                                 string[] ep = existingLine.Split('|');
-                                keepBlock = ep.Length >= 3;
-                                if (keepBlock)
+                                ok1 = ep.Length >= 3;
+                                if (ok1)
                                 {
-                                    foreach (Sheet mem in Sheets.Values)
+                                    foreach (npc1 mem in Sheets.Values)
                                     {
-                                        if (mem.ClassName == ep[1] && mem.Name == ep[2]) { keepBlock = false; break; }
+                                        if (mem.ClassName == ep[1] && mem.Name == ep[2]) { ok1 = false; break; }
                                     }
                                 }
                             }
-                            if (keepBlock) lines.Add(existingLine);
+                            if (ok1) lines.Add(existingLine);
                         }
                     }
                 }
                 catch (Exception ex) { LogError("SHEET", ex, "SaveSheets preserving disk sheets"); }
-                foreach (Sheet sh in Sheets.Values)
+                foreach (npc1 sh in Sheets.Values)
                 {
                     lines.Add("SHEET|" + sh.ClassName + "|" + sh.Name + "|" + sh.Gender + "|" + string.Join(",", sh.Traits.ToArray()) + "|" + string.Join(",", sh.Likes.ToArray()) + "|" + string.Join(",", sh.Dislikes.ToArray()) + "|" + sh.Charisma + "|" + sh.Morals + "|" + sh.Rel + "|" + (sh.Voice ?? "").Replace("\r", " ").Replace("|", "/") + "|" + (sh.Hook ?? "").Replace("\r", " ").Replace("|", "/"));
                     foreach (string h in sh.History) lines.Add("HIST|" + h.Replace("\n", " ").Replace("\r", " ").Replace("|", "/"));
                 }
-                System.IO.File.WriteAllLines(SheetPath(), lines.ToArray());
-                LogHyper("SHEET", "SaveSheets path=" + SheetPath() + " sheets=" + Sheets.Count + " lines=" + lines.Count);
+                System.IO.File.WriteAllLines(npcpath(), lines.ToArray());
+                logh("SHEET", "SaveSheets path=" + npcpath() + " sheets=" + Sheets.Count + " lines=" + lines.Count);
             }
             catch (Exception ex) { Instance.LogWarning("SaveSheets failed: " + ex.Message); LogError("SHEET", ex, "SaveSheets"); }
         }
 
-        private static Sheet LoadSheet(Agent agent)
+        private static npc1 loadnpc(Agent agent)
         {
             try
             {
-                string path = SheetPath();
-                if (!System.IO.File.Exists(path)) { LogHyper("SHEET", "LoadSheet no file path=" + path + " agent=" + AgentState(agent)); return null; }
-                Sheet current = null;
-                Sheet found = null;
+                string path = npcpath();
+                if (!System.IO.File.Exists(path)) { logh("SHEET", "LoadSheet no file path=" + path + " agent=" + npcstate(agent)); return null; }
+                npc1 current = null;
+                npc1 found = null;
                 foreach (string line in System.IO.File.ReadAllLines(path))
                 {
                     if (line.StartsWith("SHEET|"))
                     {
                         string[] p = line.Split('|');
                         if (p.Length < 10) { current = null; continue; }
-                        current = new Sheet();
+                        current = new npc1();
                         current.ClassName = p[1]; current.Name = p[2]; current.Gender = p[3];
                         current.Traits = new List<string>(p[4].Split(','));
                         current.Likes = new List<string>(p[5].Split(','));
@@ -2344,8 +2339,9 @@ namespace SorLlmNpc
                         current.History.Add(line.Substring(5));
                     }
                 }
-                LogHyper("SHEET", "LoadSheet path=" + path + " found=" + (found != null) + " agentClass=" + agent.agentName + " agentRealName=" + Esc(agent.agentRealName) + (found != null ? " sheet{" + SheetState(found) + "}" : ""));
-                return found;
+                logh("SHEET", "LoadSheet path=" + path + " found=" + (found != null) + " agentClass=" + agent.agentName + " agentRealName=" + Esc(agent.agentRealName) + (found != null ? " sheet{" + npcinfo(found) + "}" : ""));
+                var tmp21 = found;
+                return tmp21;
             }
             catch (Exception ex) { LogError("SHEET", ex, "LoadSheet"); return null; }
         }
@@ -2355,33 +2351,33 @@ namespace SorLlmNpc
         private void OnGUI()
         {
 
-            if (ShowDebug)
+            if (showdbg == true)
             {
-                DrawDebug();
+                dbgdraw();
             }
-            if (ShowLog && (ChatAgent == null || ChatSheet == null))
+            if (showlog1 && (chatnpc == null || chatsheet1 == null))
             {
                 List<string> all = new List<string>();
-                foreach (Sheet sh in Sheets.Values)
+                foreach (npc1 sh in Sheets.Values)
                 {
                     all.Add("== " + sh.ClassName + " (" + sh.Name + ") ==");
                     all.AddRange(sh.History);
                 }
-                DrawLogOverlay("Global chat log - ' / F7 to hide", all);
+                logdraw("Global chat log - ' / F7 to hide", all);
                 return;
             }
-            if (ChatAgent == null || ChatSheet == null)
+            if (chatnpc == null || chatsheet1 == null)
             {
                 return;
             }
-            if (ShowLog)
+            if (showlog1 == true)
             {
-                DrawLogOverlay(ChatSheet.ClassName + " (" + ChatSheet.Name + " " + (ChatSheet.Gender == "female" ? "\u2640" : "\u2642") + ") - ' / F7 to hide", ChatSheet.History);
+                logdraw(chatsheet1.ClassName + " (" + chatsheet1.Name + " " + (chatsheet1.Gender == "female" ? "\u2640" : "\u2642") + ") - ' / F7 to hide", chatsheet1.History);
             }
         }
 
-        private GUIStyle cachedLogStyle;
-        private void DrawLogOverlay(string title, List<string> lines)
+        private GUIStyle logstyle;
+        private void logdraw(string title, List<string> lines)
         {
             float w = Mathf.Min(520f, Screen.width - 20f);
             float h = Mathf.Min(420f, Screen.height - 20f);
@@ -2390,71 +2386,71 @@ namespace SorLlmNpc
             Rect boxRect = new Rect(x, y, w, h);
             GUI.Box(boxRect, title);
             Rect scrollRect = new Rect(x + 10f, y + 28f, w - 20f, h - 40f);
-            if (cachedLogStyle == null)
+            if (logstyle == null)
             {
-                cachedLogStyle = new GUIStyle(GUI.skin.label);
-                cachedLogStyle.fontSize = 16;
-                cachedLogStyle.wordWrap = true;
-                cachedLogStyle.richText = false;
+                logstyle = new GUIStyle(GUI.skin.label);
+                logstyle.fontSize = 16;
+                logstyle.wordWrap = true;
+                logstyle.richText = false;
             }
-            GUIStyle logStyle = cachedLogStyle;
-            float lineWidth = scrollRect.width - 24f;
+            GUIStyle logStyle = logstyle;
+            float f1 = scrollRect.width - 24f;
             List<string> shown = lines.Count > 0 ? lines : new List<string> { "(no messages yet)" };
             List<float> heights = new List<float>(shown.Count);
-            float contentH = 6f;
+            float f2 = 6f;
             foreach (string line in shown)
             {
-                float lineH = Mathf.Max(22f, logStyle.CalcHeight(new GUIContent(line ?? ""), lineWidth)) + 4f;
-                heights.Add(lineH);
-                contentH += lineH;
+                float t1 = Mathf.Max(22f, logStyle.CalcHeight(new GUIContent(line ?? ""), f1)) + 4f;
+                heights.Add(t1);
+                f2 += t1;
             }
-            contentH = Mathf.Max(scrollRect.height, contentH);
+            f2 = Mathf.Max(scrollRect.height, f2);
             if (Event.current.type == EventType.ScrollWheel && boxRect.Contains(Event.current.mousePosition))
             {
-                ScrollPos.y += Event.current.delta.y * 30f;
+                scrpos.y += Event.current.delta.y * 30f;
                 Event.current.Use();
             }
-            ScrollPos.x = 0f;
-            ScrollPos.y = Mathf.Clamp(ScrollPos.y, 0f, Mathf.Max(0f, contentH - scrollRect.height));
-            ScrollPos = GUI.BeginScrollView(scrollRect, ScrollPos, new Rect(0f, 0f, scrollRect.width - 20f, contentH), false, true);
-            float lineY = 2f;
+            scrpos.x = 0f;
+            scrpos.y = Mathf.Clamp(scrpos.y, 0f, Mathf.Max(0f, f2 - scrollRect.height));
+            scrpos = GUI.BeginScrollView(scrollRect, scrpos, new Rect(0f, 0f, scrollRect.width - 20f, f2), false, true);
+            float t2 = 2f;
             for (int i = 0; i < shown.Count; i++)
             {
-                GUI.Label(new Rect(0f, lineY, lineWidth, heights[i] - 4f), shown[i] ?? "", logStyle);
-                lineY += heights[i];
+                GUI.Label(new Rect(0f, t2, f1, heights[i] - 4f), shown[i] ?? "", logStyle);
+                t2 += heights[i];
             }
             GUI.EndScrollView();
         }
 
-        private void DrawDebug()
+        private void dbgdraw()
         {
             float w = 560f;
             float h = 480f;
             GUI.Box(new Rect(10f, 10f, w, h), "SOR LLM NPC DEBUG (F8)");
-            DebugScroll = GUI.BeginScrollView(new Rect(20f, 40f, w - 20f, h - 60f), DebugScroll, new Rect(0f, 0f, w - 40f, 1400f));
+            dbgscr = GUI.BeginScrollView(new Rect(20f, 40f, w - 20f, h - 60f), dbgscr, new Rect(0f, 0f, w - 40f, 1400f));
             float y = 0f;
-            if (ChatSheet != null)
+            if (chatsheet1 != null)
             {
                 GUI.Label(new Rect(0f, y, w - 44f, 120f),
-                    "NPC: " + ChatSheet.ClassName + " (" + ChatSheet.Name + ") " + ChatSheet.Gender +
-                    "\nTraits: " + string.Join(", ", ChatSheet.Traits.ToArray()) +
-                    "\nLikes: " + string.Join(", ", ChatSheet.Likes.ToArray()) +
-                    "\nDislikes: " + string.Join(", ", ChatSheet.Dislikes.ToArray()) +
-                    "\nStubbornness: " + ChatSheet.Charisma + " Morals: " + ChatSheet.Morals + " (" + MoralsTag(ChatSheet.Morals) + ") Rel: " + ChatSheet.Rel +
-                    "\nParse fails: " + ChatSheet.FailCount);
+                    "NPC: " + chatsheet1.ClassName + " (" + chatsheet1.Name + ") " + chatsheet1.Gender +
+                    "\nTraits: " + string.Join(", ", chatsheet1.Traits.ToArray()) +
+                    "\nLikes: " + string.Join(", ", chatsheet1.Likes.ToArray()) +
+                    "\nDislikes: " + string.Join(", ", chatsheet1.Dislikes.ToArray()) +
+                    "\nStubbornness: " + chatsheet1.Charisma + " Morals: " + chatsheet1.Morals + " (" + moraltag(chatsheet1.Morals) + ") Rel: " + chatsheet1.Rel +
+                    "\nParse fails: " + chatsheet1.FailCount);
                 y += 125f;
             }
             GUI.Label(new Rect(0f, y, w - 44f, 22f), "--- LAST PROMPT ---");
             y += 24f;
-            GUI.Label(new Rect(0f, y, w - 44f, 600f), LastPrompt);
+            GUI.Label(new Rect(0f, y, w - 44f, 600f), lastprmt);
             y += 610f;
             GUI.Label(new Rect(0f, y, w - 44f, 22f), "--- LAST RAW OUTPUT ---");
             y += 24f;
-            GUI.Label(new Rect(0f, y, w - 44f, 300f), LastRaw);
+            GUI.Label(new Rect(0f, y, w - 44f, 300f), lastraw1);
             GUI.EndScrollView();
         }
 
-        private static bool IsPlayerLog(string raw)
+        private static bool plrlogchk(string raw)
         {
             string t = (raw ?? "").Trim().ToLowerInvariant();
             return t == "!log" || (t.StartsWith("!log") && t.Length > 4 && !char.IsLetterOrDigit(t[4]));
@@ -2462,238 +2458,238 @@ namespace SorLlmNpc
 
         public void SendMessage()
         {
-            LogHyper("SEND", "SendMessage called waiting=" + Waiting + " chatAgentNull=" + (ChatAgent == null) + " chatSheetNull=" + (ChatSheet == null) + " rawInput=" + Esc(InputText));
-            if ((Waiting && !IsPlayerLog(InputText)) || ChatAgent == null || ChatSheet == null)
+            logh("SEND", "SendMessage called waiting=" + iswait + " chatAgentNull=" + (chatnpc == null) + " chatSheetNull=" + (chatsheet1 == null) + " rawInput=" + Esc(inptext));
+            if ((iswait && !plrlogchk(inptext)) || chatnpc == null || chatsheet1 == null)
             {
-                LogHyper("SEND", "SendMessage rejected waiting/chat null");
+                logh("SEND", "SendMessage rejected waiting/chat null");
                 return;
             }
-            string text = InputText.Trim();
+            string text = inptext.Trim();
             if (text.Length == 0)
             {
-                LogHyper("SEND", "SendMessage rejected empty after trim");
+                logh("SEND", "SendMessage rejected empty after trim");
                 return;
             }
-            LogHyper("SEND", "playerText=" + Esc(text) + " chars=" + text.Length + " debugBang=" + text.StartsWith("!") + " sheet{" + SheetState(ChatSheet) + "} npc=" + AgentState(ChatAgent));
-            InputText = "";
-            if (DebugMenuEnabled.Value && text.ToLowerInvariant() == "!debugroom")
+            logh("SEND", "playerText=" + Esc(text) + " chars=" + text.Length + " debugBang=" + text.StartsWith("!") + " sheet{" + npcinfo(chatsheet1) + "} npc=" + npcstate(chatnpc));
+            inptext = "";
+            if (dbgmenu.Value && text.ToLowerInvariant() == "!debugroom")
             {
-                LogHyper("DEBUGROOM", "chat command received");
-                CloseChat("debugroom");
-                SpawnDebugRoom();
+                logh("DEBUGROOM", "chat command received");
+                chatbye("debugroom");
+                test1();
                 return;
             }
-            if (DebugMenuEnabled.Value && (text.ToLowerInvariant().StartsWith("!exec ") || text.ToLowerInvariant().StartsWith("!debug ")))
+            if (dbgmenu.Value && (text.ToLowerInvariant().StartsWith("!exec ") || text.ToLowerInvariant().StartsWith("!debug ")))
             {
                 string spec = text.Substring(text.IndexOf(' ') + 1).Trim();
                 string[] parts = spec.Split(new char[] { ':' }, 2);
-                ParsedReply direct = new ParsedReply();
+                replydata direct = new replydata();
                 direct.Reply = "ok";
                 direct.Verb = parts[0].Trim().ToLowerInvariant();
                 direct.Target = parts.Length > 1 ? parts[1].Trim() : "none";
                 direct.Amount = 1;
                 string[] amtParts = direct.Target.Split(' ');
-                int parsedAmt;
-                if (amtParts.Length > 1 && int.TryParse(amtParts[amtParts.Length - 1], out parsedAmt)) { direct.Amount = parsedAmt; direct.AmountRaw = parsedAmt; direct.AmountSet = true; direct.Target = string.Join(" ", amtParts, 0, amtParts.Length - 1); }
+                int n;
+                if (amtParts.Length > 1 && int.TryParse(amtParts[amtParts.Length - 1], out n)) { direct.Amount = n; direct.AmountRaw = n; direct.AmountSet = true; direct.Target = string.Join(" ", amtParts, 0, amtParts.Length - 1); }
                 direct.RelChange = 0;
-                LogHyper("EXEC-DIRECT", "verb=" + direct.Verb + " target=" + Esc(direct.Target));
-                InputText = "";
-                Agent execAgent = ChatAgent;
-                Sheet execSheet = ChatSheet;
-                CloseChat("exec direct");
+                logh("EXEC-DIRECT", "verb=" + direct.Verb + " target=" + Esc(direct.Target));
+                inptext = "";
+                Agent execAgent = chatnpc;
+                npc1 execSheet = chatsheet1;
+                chatbye("exec direct");
                 int gen = QueueGenerations.ContainsKey(execAgent.agentID) ? QueueGenerations[execAgent.agentID] + 1 : 1;
                 QueueGenerations[execAgent.agentID] = gen;
-                StartCoroutine(RunQueue(execAgent, execSheet, new List<ParsedReply> { direct }, gen, 0, true));
+                StartCoroutine(runq(execAgent, execSheet, new List<replydata> { direct }, gen, 0, true));
                 return;
             }
-            if (DebugMenuEnabled.Value && text.ToLowerInvariant() == "debug")
+            if (dbgmenu.Value && text.ToLowerInvariant() == "debug")
             {
-                LogHyper("SEND", "debug command forcing parse fail path");
-                HandleParseFail();
+                logh("SEND", "debug command forcing parse fail path");
+                badparse();
                 return;
             }
-            if (DebugMenuEnabled.Value && text.ToLowerInvariant() == "debugraw")
+            if (dbgmenu.Value && text.ToLowerInvariant() == "debugraw")
             {
-                LogHyper("SEND", "debugraw command opening F8 overlay");
-                ShowDebug = true;
-                StatusLine = "Raw output in debug overlay (F8).";
+                logh("SEND", "debugraw command opening F8 overlay");
+                showdbg = true;
+                statline = "Raw output in debug overlay (F8).";
                 return;
             }
-            if (IsPlayerLog(text))
+            if (plrlogchk(text))
             {
                 string note = text.Substring(4).Trim().TrimStart(':', '-', ' ').Trim();
-                LogHyper("PLAYER-LOG", "note=" + Esc(note) + " npc=" + ChatAgent.agentName + "/" + ChatAgent.agentID + " sheet=" + ChatSheet.ClassName + "/" + ChatSheet.Name + " playerPos=" + (GameController.gameController.playerAgent != null ? GameController.gameController.playerAgent.tr.position.ToString() : "none") + " npcPos=" + ChatAgent.tr.position);
-                StatusLine = "Logged.";
+                logh("PLAYER-LOG", "note=" + Esc(note) + " npc=" + chatnpc.agentName + "/" + chatnpc.agentID + " sheet=" + chatsheet1.ClassName + "/" + chatsheet1.Name + " playerPos=" + (GameController.gameController.playerAgent != null ? GameController.gameController.playerAgent.tr.position.ToString() : "none") + " npcPos=" + chatnpc.tr.position);
+                statline = "Logged.";
                 return;
             }
-            SentBubble = text;
-            SentBubbleUntil = Time.time + 2.5f;
+            sentbub = text;
+            sentbubt = Time.time + 2.5f;
             try { GameController.gameController.audioHandler.PlayMust(GameController.gameController.playerAgent, "DialogueTextCrawl"); } catch (Exception ex) { LogError("SEND", ex, "DialogueTextCrawl audio"); }
-            StartCoroutine(HeadBob());
-            ChatSheet.History.Add("You: " + text);
-            TrimHistory(ChatSheet);
-            SaveSheets();
-            ScrollPos.y = float.MaxValue;
-            string lower = text.ToLowerInvariant();
-            foreach (string phrase in JailbreakPhrases)
+            StartCoroutine(bobhead());
+            chatsheet1.History.Add("You: " + text);
+            trimhist(chatsheet1);
+            savenpcs();
+            scrpos.y = float.MaxValue;
+            string s = text.ToLowerInvariant();
+            foreach (string phrase in badwords)
             {
-                if (lower.Contains(phrase))
+                if (s.Contains(phrase))
                 {
-                    LogHyper("JAILBREAK", "matched phrase=" + Esc(phrase) + " playerText=" + Esc(text) + " sheetBefore{" + SheetState(ChatSheet) + "} npcBefore=" + AgentState(ChatAgent));
-                    ApplyRel(ChatAgent, ChatSheet, -10);
-                    ChatSheet.History.Add(ChatSheet.Name + ": what the hell is wrong with you");
-                    ShowNpcLine(ChatAgent, "what the hell is wrong with you");
-                    SetHostile(ChatAgent);
-                    StatusLine = "Jailbreak attempt. Instant hostile.";
-                    SaveSheets();
-                    CloseChat("jailbreak");
-                    LogHyper("JAILBREAK", "hostile applied sheetAfter{" + SheetState(ChatSheet) + "} npcAfter=" + AgentState(ChatAgent));
+                    logh("JAILBREAK", "matched phrase=" + Esc(phrase) + " playerText=" + Esc(text) + " sheetBefore{" + npcinfo(chatsheet1) + "} npcBefore=" + npcstate(chatnpc));
+                    relfix(chatnpc, chatsheet1, -10);
+                    chatsheet1.History.Add(chatsheet1.Name + ": what the hell is wrong with you");
+                    saynpc(chatnpc, "what the hell is wrong with you");
+                    SetHostile(chatnpc);
+                    statline = "Jailbreak attempt. Instant hostile.";
+                    savenpcs();
+                    chatbye("jailbreak");
+                    logh("JAILBREAK", "hostile applied sheetAfter{" + npcinfo(chatsheet1) + "} npcAfter=" + npcstate(chatnpc));
                     return;
                 }
             }
-            StartCoroutine(AskModel(text, 0));
+            StartCoroutine(askai(text, 0));
         }
 
-        private static readonly HashSet<string> SimilarityStopwords = new HashSet<string> { "the", "a", "an", "i", "you", "it", "is", "to", "of", "and", "or", "that", "this", "for", "on", "in", "my", "your", "me", "we", "are", "was", "be", "do", "got", "yeah", "fine", "deal", "okay", "ok" };
-        private static double ReplySimilarity(string a, string b)
+        private static readonly HashSet<string> stopwds = new HashSet<string> { "the", "a", "an", "i", "you", "it", "is", "to", "of", "and", "or", "that", "this", "for", "on", "in", "my", "your", "me", "we", "are", "was", "be", "do", "got", "yeah", "fine", "deal", "okay", "ok" };
+        private static double samecheck(string a, string b)
         {
             HashSet<string> wa = new HashSet<string>();
             HashSet<string> wb = new HashSet<string>();
-            foreach (string w in (a ?? "").ToLowerInvariant().Split(new char[] { ' ', '.', ',', '!', '?', '\'', '"' }, StringSplitOptions.RemoveEmptyEntries)) if (!SimilarityStopwords.Contains(w)) wa.Add(w);
-            foreach (string w in (b ?? "").ToLowerInvariant().Split(new char[] { ' ', '.', ',', '!', '?', '\'', '"' }, StringSplitOptions.RemoveEmptyEntries)) if (!SimilarityStopwords.Contains(w)) wb.Add(w);
+            foreach (string w in (a ?? "").ToLowerInvariant().Split(new char[] { ' ', '.', ',', '!', '?', '\'', '"' }, StringSplitOptions.RemoveEmptyEntries)) if (!stopwds.Contains(w)) wa.Add(w);
+            foreach (string w in (b ?? "").ToLowerInvariant().Split(new char[] { ' ', '.', ',', '!', '?', '\'', '"' }, StringSplitOptions.RemoveEmptyEntries)) if (!stopwds.Contains(w)) wb.Add(w);
             if (wa.Count < 5 || wb.Count < 5) return 0;
-            int shared = 0;
-            foreach (string w in wa) if (wb.Contains(w)) shared++;
-            return (double)shared / Math.Max(wa.Count, wb.Count);
+            int n = 0;
+            foreach (string w in wa) if (wb.Contains(w)) n++;
+            return (double)n / Math.Max(wa.Count, wb.Count);
         }
 
-        private IEnumerator AskModel(string playerText, int attempt, string retryHint = "")
+        private IEnumerator askai(string playerText, int attempt, string retryHint = "")
         {
-            Agent askAgent = ChatAgent;
-            Sheet askSheet = ChatSheet;
-            Waiting = true;
-            float askStartedAt = Time.time;
-            LogInfo("AskModel provider=" + Provider.Value + " model=" + OpenRouterModel.Value + " keylen=" + (OpenRouterKey.Value != null ? OpenRouterKey.Value.Length : 0));
-            LogHyper("ASK", "begin attempt=" + attempt + " playerText=" + Esc(playerText) + " provider=" + Provider.Value + " openRouterModel=" + OpenRouterModel.Value + " ollamaModel=" + ModelName.Value + " keylen=" + (OpenRouterKey.Value != null ? OpenRouterKey.Value.Length : 0) + " sheet{" + SheetState(ChatSheet) + "} npc=" + AgentState(ChatAgent));
-            LogNearbySnapshot("ASK-NEARBY", ChatAgent);
-            string prompt = PromptBuilder.Build(ChatAgent, ChatSheet, playerText, retryHint);
-            LastPrompt = prompt;
-            LogHyperBlock("PROMPT", "prompt attempt=" + attempt + " npc=" + (ChatSheet != null ? ChatSheet.ClassName + "/" + ChatSheet.Name : "null"), prompt);
+            Agent askAgent = chatnpc;
+            npc1 askSheet = chatsheet1;
+            iswait = true;
+            float f1 = Time.time;
+            LogInfo("AskModel provider=" + Provider.Value + " model=" + openrmod.Value + " keylen=" + (openrkey.Value != null ? openrkey.Value.Length : 0));
+            logh("ASK", "begin attempt=" + attempt + " playerText=" + Esc(playerText) + " provider=" + Provider.Value + " openRouterModel=" + openrmod.Value + " ollamaModel=" + modname.Value + " keylen=" + (openrkey.Value != null ? openrkey.Value.Length : 0) + " sheet{" + npcinfo(chatsheet1) + "} npc=" + npcstate(chatnpc));
+            lognear("ASK-NEARBY", chatnpc);
+            string s = promptstuff.Build(chatnpc, chatsheet1, playerText, retryHint);
+            lastprmt = s;
+            loghb("PROMPT", "prompt attempt=" + attempt + " npc=" + (chatsheet1 != null ? chatsheet1.ClassName + "/" + chatsheet1.Name : "null"), s);
             string raw = null;
-            string error = null;
+            string s1 = null;
             if (Provider.Value.ToLowerInvariant() == "openrouter")
             {
-                string body = "{\"model\":\"" + OllamaClient.JsonEscape(OpenRouterModel.Value) + "\",\"max_tokens\":200,\"temperature\":0.85,\"frequency_penalty\":0.15,\"presence_penalty\":0.1,\"reasoning\":{\"enabled\":false}," +
-                    "\"messages\":[{\"role\":\"user\",\"content\":\"" + OllamaClient.JsonEscape(prompt) + "\"}]}";
+                string body = "{\"model\":\"" + tardai.jsesc(openrmod.Value) + "\",\"max_tokens\":200,\"temperature\":0.85,\"frequency_penalty\":0.15,\"presence_penalty\":0.1,\"reasoning\":{\"enabled\":false}," +
+                    "\"messages\":[{\"role\":\"user\",\"content\":\"" + tardai.jsesc(s) + "\"}]}";
                 using (UnityWebRequest req = new UnityWebRequest("https://openrouter.ai/api/v1/chat/completions", "POST"))
                 {
                     req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
                     req.downloadHandler = new DownloadHandlerBuffer();
                     req.SetRequestHeader("Content-Type", "application/json");
-                    req.SetRequestHeader("Authorization", "Bearer " + OpenRouterKey.Value);
+                    req.SetRequestHeader("Authorization", "Bearer " + openrkey.Value);
                     req.timeout = 20;
                     LogInfo("Sending OpenRouter request");
-                    LogHyper("OPENROUTER", "request model=" + OpenRouterModel.Value + " bodyChars=" + body.Length + " promptChars=" + prompt.Length + " timeoutSec=" + req.timeout + " keylen=" + (OpenRouterKey.Value != null ? OpenRouterKey.Value.Length : 0));
+                    logh("OPENROUTER", "request model=" + openrmod.Value + " bodyChars=" + body.Length + " promptChars=" + s.Length + " timeoutSec=" + req.timeout + " keylen=" + (openrkey.Value != null ? openrkey.Value.Length : 0));
                     yield return req.SendWebRequest();
                     LogInfo("OpenRouter done result=" + req.result + " error=" + req.error);
-                    LogHyper("OPENROUTER", "response result=" + req.result + " responseCode=" + req.responseCode + " error=" + Esc(req.error) + " elapsedSec=" + F(Time.time - askStartedAt) + " responseChars=" + (req.downloadHandler.text != null ? req.downloadHandler.text.Length : 0));
-                    LogHyperBlock("OPENROUTER-RESPONSE", "full response attempt=" + attempt, req.downloadHandler.text);
+                    logh("OPENROUTER", "response result=" + req.result + " responseCode=" + req.responseCode + " error=" + Esc(req.error) + " elapsedSec=" + F(Time.time - f1) + " responseChars=" + (req.downloadHandler.text != null ? req.downloadHandler.text.Length : 0));
+                    loghb("OPENROUTER-RESPONSE", "full response attempt=" + attempt, req.downloadHandler.text);
                     if (req.result != UnityWebRequest.Result.Success)
                     {
-                        error = req.error + " " + req.downloadHandler.text;
+                        s1 = req.error + " " + req.downloadHandler.text;
                     }
                     else
                     {
                         LogInfo("OpenRouter raw: " + req.downloadHandler.text.Substring(0, Mathf.Min(500, req.downloadHandler.text.Length)));
-                        raw = OllamaClient.ExtractContent(req.downloadHandler.text);
-                        LogHyper("OPENROUTER", "extracted content null=" + (raw == null) + " chars=" + (raw != null ? raw.Length : 0));
+                        raw = tardai.getjsonmsg(req.downloadHandler.text);
+                        logh("OPENROUTER", "extracted content null=" + (raw == null) + " chars=" + (raw != null ? raw.Length : 0));
                     }
                 }
             }
             else
             {
-                LogHyper("OLLAMA", "request url=" + OllamaUrl.Value + " model=" + ModelName.Value + " promptChars=" + prompt.Length);
+                logh("OLLAMA", "request url=" + ollamaurl.Value + " model=" + modname.Value + " promptChars=" + s.Length);
                 Thread thread = new Thread(() =>
                 {
-                    try { raw = OllamaClient.Chat(OllamaUrl.Value, ModelName.Value, prompt); }
-                    catch (Exception ex) { error = ex.ToString(); }
+                    try { raw = tardai.Chat(ollamaurl.Value, modname.Value, s); }
+                    catch (Exception ex) { s1 = ex.ToString(); }
                 });
                 thread.IsBackground = true;
                 thread.Start();
                 while (thread.IsAlive) { yield return null; }
             }
-            LogHyper("ASK", "model returned attempt=" + attempt + " elapsedSec=" + F(Time.time - askStartedAt) + " chatAgentNull=" + (ChatAgent == null) + " rawNull=" + (raw == null) + " rawChars=" + (raw != null ? raw.Length : 0) + " error=" + Esc(error));
-            if (raw != null) LogHyperBlock("RAW", "model raw attempt=" + attempt, raw);
-            if (ChatAgent == null || ChatAgent != askAgent || ChatSheet != askSheet)
+            logh("ASK", "model returned attempt=" + attempt + " elapsedSec=" + F(Time.time - f1) + " chatAgentNull=" + (chatnpc == null) + " rawNull=" + (raw == null) + " rawChars=" + (raw != null ? raw.Length : 0) + " error=" + Esc(s1));
+            if (raw != null) loghb("RAW", "model raw attempt=" + attempt, raw);
+            if (chatnpc == null || chatnpc != askAgent || chatsheet1 != askSheet)
             {
-                LogHyper("ASK", "discarding model result, chat closed or switched while waiting attempt=" + attempt + " askAgentId=" + (askAgent != null ? askAgent.agentID : -1) + " chatAgentId=" + (ChatAgent != null ? ChatAgent.agentID : -1));
+                logh("ASK", "discarding model result, chat closed or switched while waiting attempt=" + attempt + " askAgentId=" + (askAgent != null ? askAgent.agentID : -1) + " chatAgentId=" + (chatnpc != null ? chatnpc.agentID : -1));
                 yield break;
             }
-            Waiting = false;
-            if (error != null || raw == null)
+            iswait = false;
+            if (s1 != null || raw == null)
             {
-                LogHyper("ASK", "model error path status will show error=" + Esc(error) + " rawNull=" + (raw == null));
-                StatusLine = (Provider.Value.ToLowerInvariant() == "openrouter" ? "OpenRouter error: " : "Ollama unreachable. Is it running? (") + (error ?? "no response") + (Provider.Value.ToLowerInvariant() == "openrouter" ? "" : ")");
+                logh("ASK", "model error path status will show error=" + Esc(s1) + " rawNull=" + (raw == null));
+                statline = (Provider.Value.ToLowerInvariant() == "openrouter" ? "OpenRouter error: " : "Ollama unreachable. Is it running? (") + (s1 ?? "no response") + (Provider.Value.ToLowerInvariant() == "openrouter" ? "" : ")");
                 yield break;
             }
-            LastRaw = raw;
-            ParsedReply parsed = ReplyParser.Parse(raw);
-            LogHyper("PARSED", "attempt=" + attempt + " parsedNull=" + (parsed == null) + " parsed{" + ParsedState(parsed) + "}");
+            lastraw1 = raw;
+            replydata parsed = parse1.Parse(raw);
+            logh("PARSED", "attempt=" + attempt + " parsedNull=" + (parsed == null) + " parsed{" + parsestate(parsed) + "}");
             if (parsed == null)
             {
-                LogHyper("PARSE-FAIL", "attempt=" + attempt + " willRetry=" + (attempt < 2));
+                logh("PARSE-FAIL", "attempt=" + attempt + " willRetry=" + (attempt < 2));
                 if (attempt < 2)
                 {
-                    StartCoroutine(AskModel(playerText, attempt + 1));
+                    StartCoroutine(askai(playerText, attempt + 1));
                 }
                 else
                 {
-                    HandleParseFail();
+                    badparse();
                 }
                 yield break;
             }
-            int repeatCount = 0;
-            bool nearRepeat = false;
+            int n = 0;
+            bool ok1 = false;
             int npcLinesSeen = 0;
-            for (int hi = ChatSheet.History.Count - 1; hi >= 0 && npcLinesSeen < 3; hi--)
+            for (int hi = chatsheet1.History.Count - 1; hi >= 0 && npcLinesSeen < 3; hi--)
             {
-                string h = ChatSheet.History[hi];
-                if (!h.StartsWith(ChatSheet.Name + ": ")) continue;
+                string h = chatsheet1.History[hi];
+                if (!h.StartsWith(chatsheet1.Name + ": ")) continue;
                 npcLinesSeen++;
-                string priorLine = h.Substring(ChatSheet.Name.Length + 2);
-                if (priorLine == parsed.Reply) repeatCount++;
-                else if (ReplySimilarity(priorLine, parsed.Reply) >= 0.6) nearRepeat = true;
+                string priorLine = h.Substring(chatsheet1.Name.Length + 2);
+                if (priorLine == parsed.Reply) n++;
+                else if (samecheck(priorLine, parsed.Reply) >= 0.6) ok1 = true;
             }
-            LogHyper("REPEAT", "reply=" + Esc(parsed.Reply) + " repeatCountInHistory=" + repeatCount + " historyCount=" + ChatSheet.History.Count + " attempt=" + attempt);
-            if (repeatCount >= 2)
+            logh("REPEAT", "reply=" + Esc(parsed.Reply) + " repeatCountInHistory=" + n + " historyCount=" + chatsheet1.History.Count + " attempt=" + attempt);
+            if (n >= 2)
             {
-                LogHyper("REPEAT", "third repeat ERROR shutdown");
-                ShowNpcLine(ChatAgent, "They start twitching robotically. \"ERROR\" They shut down robotically");
-                CloseChat("repeat ERROR shutdown");
+                logh("REPEAT", "third repeat ERROR shutdown");
+                saynpc(chatnpc, "They start twitching robotically. \"ERROR\" They shut down robotically");
+                chatbye("repeat ERROR shutdown");
                 yield break;
             }
-            if ((repeatCount >= 1 || nearRepeat) && attempt < 2)
+            if ((n >= 1 || ok1) && attempt < 2)
             {
-                LogHyper("REPEAT", "near-duplicate retry nearRepeat=" + nearRepeat + " attempt=" + attempt);
-                StartCoroutine(AskModel(playerText, attempt + 1, "answer fresh, in your own voice, do not reuse your last line or its shape"));
+                logh("REPEAT", "near-duplicate retry nearRepeat=" + ok1 + " attempt=" + attempt);
+                StartCoroutine(askai(playerText, attempt + 1, "answer fresh, in your own voice, do not reuse your last line or its shape"));
                 yield break;
             }
-            ChatSheet.FailCount = 0;
-            ChatSheet.History.Add(ChatSheet.Name + ": " + parsed.Reply);
-            TrimHistory(ChatSheet);
-            SaveSheets();
-            ScrollPos.y = float.MaxValue;
-            ShowNpcLine(ChatAgent, parsed.Reply);
+            chatsheet1.FailCount = 0;
+            chatsheet1.History.Add(chatsheet1.Name + ": " + parsed.Reply);
+            trimhist(chatsheet1);
+            savenpcs();
+            scrpos.y = float.MaxValue;
+            saynpc(chatnpc, parsed.Reply);
             int relChange = parsed.RelChange;
             string[] queue = parsed.Verb.Split('>');
             bool debugBang = playerText.StartsWith("!");
-            LogHyper("REL", "parsedRelChange=" + parsed.RelChange + " deferredPostExecution=true debugBang=" + debugBang + " sheetRelBefore=" + ChatSheet.Rel);
-            Agent queueAgent = ChatAgent;
-            Sheet queueSheet = ChatSheet;
-            List<ParsedReply> steps = new List<ParsedReply>();
+            logh("REL", "parsedRelChange=" + parsed.RelChange + " deferredPostExecution=true debugBang=" + debugBang + " sheetRelBefore=" + chatsheet1.Rel);
+            Agent queueAgent = chatnpc;
+            npc1 queueSheet = chatsheet1;
+            List<replydata> steps = new List<replydata>();
             for (int qi = 0; qi < queue.Length && qi < 5; qi++)
             {
-                ParsedReply step = new ParsedReply();
+                replydata step = new replydata();
                 step.Reply = parsed.Reply;
                 int colon = queue[qi].IndexOf(':');
                 step.Verb = (colon >= 0 ? queue[qi].Substring(0, colon) : queue[qi]).Trim().ToLowerInvariant();
@@ -2712,40 +2708,40 @@ namespace SorLlmNpc
                 }
                 step.RelChange = parsed.RelChange;
                 steps.Add(step);
-                LogHyper("QUEUE-BUILD", "step " + (qi + 1) + "/" + queue.Length + " rawSegment=" + Esc(queue[qi]) + " parsed{" + ParsedState(step) + "}");
+                logh("QUEUE-BUILD", "step " + (qi + 1) + "/" + queue.Length + " rawSegment=" + Esc(queue[qi]) + " parsed{" + parsestate(step) + "}");
                 if (step.Verb == "receive" && qi + 1 < queue.Length)
                 {
-                    LogTask("receive", false, "queue truncated after receive, chained steps dropped: " + parsed.Verb);
+                    logtsk("receive", false, "queue truncated after receive, chained steps dropped: " + parsed.Verb);
                     break;
                 }
                 if (step.Verb == "trade" && qi + 1 < queue.Length)
                 {
-                    LogHyper("TRADE-PENDING", "queue truncated after trade, terminal step, dropped steps=" + (queue.Length - qi - 1) + " dropped=[" + string.Join(">", queue, qi + 1, queue.Length - qi - 1) + "]");
-                    LogTask("trade", false, "queue truncated after trade, chained steps dropped: " + parsed.Verb);
+                    logh("TRADE-PENDING", "queue truncated after trade, terminal step, dropped steps=" + (queue.Length - qi - 1) + " dropped=[" + string.Join(">", queue, qi + 1, queue.Length - qi - 1) + "]");
+                    logtsk("trade", false, "queue truncated after trade, chained steps dropped: " + parsed.Verb);
                     break;
                 }
             }
             parsed.Verb = steps.Count > 0 ? steps[0].Verb : "none";
-            LogHyper("QUEUE-BUILD", "final steps=" + steps.Count + " firstVerb=" + parsed.Verb + " npc=" + AgentState(queueAgent));
+            logh("QUEUE-BUILD", "final steps=" + steps.Count + " firstVerb=" + parsed.Verb + " npc=" + npcstate(queueAgent));
             int queueGen = QueueGenerations.ContainsKey(queueAgent.agentID) ? QueueGenerations[queueAgent.agentID] + 1 : 1;
             QueueGenerations[queueAgent.agentID] = queueGen;
-            StartCoroutine(RunQueue(queueAgent, queueSheet, steps, queueGen, relChange, debugBang));
+            StartCoroutine(runq(queueAgent, queueSheet, steps, queueGen, relChange, debugBang));
             bool closeForAction = false;
-            foreach (ParsedReply step in steps)
+            foreach (replydata step in steps)
             {
                 if (step.Verb != "none" && step.Verb != "befriend")
                 {
                     closeForAction = true;
                 }
             }
-            LogHyper("ASK", "closeForAction=" + closeForAction + " steps=" + steps.Count);
+            logh("ASK", "closeForAction=" + closeForAction + " steps=" + steps.Count);
             if (closeForAction)
             {
-                CloseChat("action verb queue started");
+                chatbye("action verb queue started");
             }
         }
 
-        public class QueueCheck
+        public class qcheck
         {
             public bool ArrivalOk;
             public string ArrivalReason = "";
@@ -2785,7 +2781,7 @@ namespace SorLlmNpc
             public float LastReassertAt = -10f;
         }
 
-        private class QueueOutcome
+        private class qout
         {
             public bool AnySuccess;
             public bool DebugBang;
@@ -2795,7 +2791,8 @@ namespace SorLlmNpc
             public int StepsUnverified;
         }
 
-        private class StateSnapshot
+
+        private class statesnap
         {
             public int Money;
             public int Inventory;
@@ -2814,15 +2811,15 @@ namespace SorLlmNpc
             public int TradeCount;
         }
 
-        private static StateSnapshot CaptureSnapshot(Agent agent, ObjectReal target)
+        private static statesnap snapnow(Agent agent, ObjectReal target)
         {
-            StateSnapshot snap = new StateSnapshot();
+            statesnap snap = new statesnap();
             try
             {
                 if (agent != null)
                 {
-                    snap.Money = PromptBuilder.MoneyOf(agent);
-                    snap.Inventory = InventoryTotal(agent);
+                    snap.Money = promptstuff.getcash(agent);
+                    snap.Inventory = invtot(agent);
                     snap.Health = agent.health;
                     snap.Job = agent.job ?? "";
                     snap.EmployerId = agent.employer != null ? agent.employer.agentID : -1;
@@ -2836,7 +2833,7 @@ namespace SorLlmNpc
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
                 if (player != null)
                 {
-                    snap.PlayerMoney = PromptBuilder.MoneyOf(player);
+                    snap.PlayerMoney = promptstuff.getcash(player);
                     snap.PlayerHealth = player.health;
                 }
                 if (target != null)
@@ -2850,16 +2847,17 @@ namespace SorLlmNpc
                 }
             }
             catch (Exception ex) { LogError("VERIFY", ex, "CaptureSnapshot"); }
-            return snap;
+            var tmp22 = snap;
+            return tmp22;
         }
 
-        private static string SnapshotText(StateSnapshot snap)
+        private static string snaptxt(statesnap snap)
         {
             if (snap == null) return "none";
             return "tradeProposals=" + snap.TradeCount + " money=" + snap.Money + " inv=" + snap.Inventory + " hp=" + F(snap.Health) + " job=" + snap.Job + " employer=" + snap.EmployerId + " commander=" + snap.CommanderId + " pos=" + snap.Pos + " playerMoney=" + snap.PlayerMoney + " playerHp=" + F(snap.PlayerHealth) + (snap.HasTarget ? " targetLocked=" + snap.TargetLocked + " targetDestroyed=" + snap.TargetDestroyed : "");
         }
 
-        private static bool SnapshotChanged(StateSnapshot before, StateSnapshot after, ParsedReply step, QueueCheck check)
+        private static bool snapdiff(statesnap before, statesnap after, replydata step, qcheck check)
         {
             if (before == null || after == null) return false;
             string verb = step != null ? step.Verb : "";
@@ -2868,96 +2866,99 @@ namespace SorLlmNpc
             if (verb == "trade") return after.TradeCount > before.TradeCount;
             if (verb == "attack" || verb == "hostile") return check != null && check.AttackVictim != null && check.AttackVictim.health < check.AttackVictimHealthBefore - 0.01f;
             if (verb == "gohere" || verb == "ruckus" || verb == "follow" || verb == "follower" || verb == "flee" || verb == "shakedown") return Vector3.Distance(before.Pos, after.Pos) > 0.5f || before.Job != after.Job;
-            bool targetChanged = before.HasTarget && after.HasTarget && (before.TargetLocked != after.TargetLocked || before.TargetDestroyed != after.TargetDestroyed);
-            if (verb == "unlock" || verb == "lockpick" || verb == "break" || verb == "hack" || verb == "steal" || verb == "interact" || verb == "grab") return targetChanged || before.Inventory != after.Inventory;
-            return before.Money != after.Money || before.Inventory != after.Inventory || Math.Abs(before.Health - after.Health) > 0.01f || before.Job != after.Job || before.EmployerId != after.EmployerId || before.CommanderId != after.CommanderId || before.PlayerMoney != after.PlayerMoney || Math.Abs(before.PlayerHealth - after.PlayerHealth) > 0.01f || targetChanged;
+            bool ok1 = before.HasTarget && after.HasTarget && (before.TargetLocked != after.TargetLocked || before.TargetDestroyed != after.TargetDestroyed);
+            if (verb == "unlock" || verb == "lockpick" || verb == "break" || verb == "hack" || verb == "steal" || verb == "interact" || verb == "grab") return ok1 || before.Inventory != after.Inventory;
+            return before.Money != after.Money || before.Inventory != after.Inventory || Math.Abs(before.Health - after.Health) > 0.01f || before.Job != after.Job || before.EmployerId != after.EmployerId || before.CommanderId != after.CommanderId || before.PlayerMoney != after.PlayerMoney || Math.Abs(before.PlayerHealth - after.PlayerHealth) > 0.01f || ok1;
         }
 
-        private static string LogStepVerdict(Agent agent, ParsedReply step, int index, int total, QueueCheck check, StateSnapshot before, QueueOutcome outcome, bool countOutcome = true, int attempt = 1)
+        private static string logstep(Agent agent, replydata step, int index, int total, qcheck check, statesnap before, qout outcome, bool countOutcome = true, int attempt = 1)
         {
-            StateSnapshot after = CaptureSnapshot(agent, check != null ? check.TargetObject : null);
-            bool changed = SnapshotChanged(before, after, step, check);
+            statesnap after = snapnow(agent, check != null ? check.TargetObject : null);
+            bool ok1 = snapdiff(before, after, step, check);
             bool ok = check != null && check.ArrivalOk && check.ExecutionOk;
-            string verdict = ok ? (changed || step.Verb == "none" ? "SUCCESS" : "UNVERIFIED") : "FAIL";
+            string s = ok ? (ok1 || step.Verb == "none" ? "SUCCESS" : "UNVERIFIED") : "FAIL";
             if (outcome != null && countOutcome)
             {
                 outcome.StepsAttempted++;
-                if (verdict == "SUCCESS") outcome.StepsSucceeded++;
-                else if (verdict == "UNVERIFIED") outcome.StepsUnverified++;
+                if (s == "SUCCESS") outcome.StepsSucceeded++;
+                else if (s == "UNVERIFIED") outcome.StepsUnverified++;
                 else outcome.StepsFailed++;
             }
-            LogHyper("EXEC-VERIFY", "step=" + (index + 1) + "/" + total + " attempt=" + attempt + " verb=" + step.Verb + " target=" + Esc(step.Target) + " amount=" + step.Amount + " npc=" + (agent != null ? agent.agentName + "/" + agent.agentID : "none") + " verdict=" + verdict + " arrival=" + (check != null && check.ArrivalOk) + " execution=" + (check != null && check.ExecutionOk) + " stateChanged=" + changed + " reason=" + Esc(check != null ? check.ExecutionReason : "") + " before{" + SnapshotText(before) + "} after{" + SnapshotText(after) + "}");
-            return verdict;
+            logh("EXEC-VERIFY", "step=" + (index + 1) + "/" + total + " attempt=" + attempt + " verb=" + step.Verb + " target=" + Esc(step.Target) + " amount=" + step.Amount + " npc=" + (agent != null ? agent.agentName + "/" + agent.agentID : "none") + " verdict=" + s + " arrival=" + (check != null && check.ArrivalOk) + " execution=" + (check != null && check.ExecutionOk) + " stateChanged=" + ok1 + " reason=" + Esc(check != null ? check.ExecutionReason : "") + " before{" + snaptxt(before) + "} after{" + snaptxt(after) + "}");
+            var tmp23 = s;
+            return tmp23;
         }
 
-        private static int InventoryTotal(Agent agent)
+        private static int invtot(Agent agent)
         {
-            int total = 0;
+            int n = 0;
             try
             {
                 foreach (InvItem item in agent.inventory.InvItemList)
                 {
                     if (item == null || item.invItemCount <= 0) continue;
-                    total += IsDurabilityItem(item) ? 1 : item.invItemCount;
+                    n += durachk(item) ? 1 : item.invItemCount;
                 }
             }
             catch (Exception ex) { LogError("INVENTORY", ex, "InventoryTotal"); }
-            return total;
+            var tmp24 = n;
+            return tmp24;
         }
 
-        private IEnumerator RunQueue(Agent agent, Sheet sheet, List<ParsedReply> steps, int generation = 0, int relChange = 0, bool debugBang = false)
+
+        private IEnumerator runq(Agent agent, npc1 sheet, List<replydata> steps, int generation = 0, int relChange = 0, bool debugBang = false)
         {
-            QueueOutcome outcome = new QueueOutcome();
+            qout outcome = new qout();
             outcome.DebugBang = debugBang;
-            yield return StartCoroutine(RunQueueInner(agent, sheet, steps, generation, outcome));
-            bool hasAction = false;
-            foreach (ParsedReply step in steps) if (step.Verb != "none") hasAction = true;
-            int appliedRel = relChange;
-            if (appliedRel > 0 && hasAction && !outcome.AnySuccess) appliedRel = 0;
-            LogHyper("REL", "postExecution parsedRelChange=" + relChange + " appliedRelChange=" + appliedRel + " anyStepSuccess=" + outcome.AnySuccess + " hasAction=" + hasAction + " sheetRelBefore=" + (sheet != null ? sheet.Rel : 0));
-            if (agent != null && sheet != null && appliedRel != 0) ApplyRel(agent, sheet, appliedRel);
-            LogHyper("REL", "sheetRelAfter=" + (sheet != null ? sheet.Rel : 0) + " npc=" + AgentState(agent));
+            yield return StartCoroutine(runq2(agent, sheet, steps, generation, outcome));
+            bool ok1 = false;
+            foreach (replydata step in steps) if (step.Verb != "none") ok1 = true;
+            int n = relChange;
+            if (n > 0 && ok1 && !outcome.AnySuccess) n = 0;
+            logh("REL", "postExecution parsedRelChange=" + relChange + " appliedRelChange=" + n + " anyStepSuccess=" + outcome.AnySuccess + " hasAction=" + ok1 + " sheetRelBefore=" + (sheet != null ? sheet.Rel : 0));
+            if (agent != null && sheet != null && n != 0) relfix(agent, sheet, n);
+            logh("REL", "sheetRelAfter=" + (sheet != null ? sheet.Rel : 0) + " npc=" + npcstate(agent));
         }
 
-        private IEnumerator RunQueueInner(Agent agent, Sheet sheet, List<ParsedReply> steps, int generation, QueueOutcome outcome)
+        private IEnumerator runq2(Agent agent, npc1 sheet, List<replydata> steps, int generation, qout outcome)
         {
             if (agent != null && DebugRoomFrozen.Remove(agent.agentID))
             {
                 agent.tempDontMove = false;
                 try { agent.SetDefaultGoal("Idle"); } catch { }
-                LogHyper("DEBUGROOM", "unfroze npc for queue npc=" + agent.agentName + "/" + agent.agentID);
+                logh("DEBUGROOM", "unfroze npc for queue npc=" + agent.agentName + "/" + agent.agentID);
             }
-            LogHyper("QUEUE", "RunQueue begin steps=" + steps.Count + " sheet{" + SheetState(sheet) + "} npc=" + AgentState(agent));
-            for (int sIdx = 0; sIdx < steps.Count; sIdx++) LogHyper("QUEUE", "planned step " + (sIdx + 1) + "/" + steps.Count + " {" + ParsedState(steps[sIdx]) + "}");
-            bool suspendFollow = false;
-            foreach (ParsedReply planned in steps) if (planned.Verb != "follow" && planned.Verb != "follower" && planned.Verb != "stopfollow") suspendFollow = true;
-            bool wasFollowing = suspendFollow && agent.job == "Follow";
-            if (wasFollowing)
+            logh("QUEUE", "RunQueue begin steps=" + steps.Count + " sheet{" + npcinfo(sheet) + "} npc=" + npcstate(agent));
+            for (int sIdx = 0; sIdx < steps.Count; sIdx++) logh("QUEUE", "planned step " + (sIdx + 1) + "/" + steps.Count + " {" + parsestate(steps[sIdx]) + "}");
+            bool ok1 = false;
+            foreach (replydata planned in steps) if (planned.Verb != "follow" && planned.Verb != "follower" && planned.Verb != "stopfollow") ok1 = true;
+            bool ok2 = ok1 && agent.job == "Follow";
+            if (ok2)
             {
                 agent.job = "";
                 agent.jobCode = jobType.None;
                 agent.SetFollowing(null);
-                LogHyper("QUEUE", "follow suspended during queue npc=" + agent.agentName + "/" + agent.agentID);
+                logh("QUEUE", "follow suspended during queue npc=" + agent.agentName + "/" + agent.agentID);
             }
             for (int i = 0; i < steps.Count; i++)
             {
                 if (generation != 0 && QueueGenerations.ContainsKey(agent.agentID) && QueueGenerations[agent.agentID] != generation)
                 {
-                    LogHyper("QUEUE", "queue superseded by newer command, aborting gen=" + generation);
+                    logh("QUEUE", "queue superseded by newer command, aborting gen=" + generation);
                     break;
                 }
-                ParsedReply step = steps[i];
+                replydata step = steps[i];
                 if (agent == null || agent.dead)
                 {
-                    LogTask(step.Verb, false, "queue aborted step " + (i + 1) + "/" + steps.Count + " agent gone or dead");
+                    logtsk(step.Verb, false, "queue aborted step " + (i + 1) + "/" + steps.Count + " agent gone or dead");
                     break;
                 }
-                QueueCheck check = new QueueCheck();
+                qcheck check = new qcheck();
                 check.Generation = generation;
                 check.DebugBang = outcome.DebugBang;
                 check.StartPos = agent.tr.position;
-                check.InventoryBefore = InventoryTotal(agent);
-                PrepareDiscountCheck(agent, step, check);
+                check.InventoryBefore = invtot(agent);
+                discprep(agent, step, check);
                 check.HaggleCountBefore = PriceOverrideSetCounts.ContainsKey(agent.agentID) ? PriceOverrideSetCounts[agent.agentID] : 0;
                 check.TradeCountBefore = TradeProposalCounts.ContainsKey(agent.agentID) ? TradeProposalCounts[agent.agentID] : 0;
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
@@ -2966,22 +2967,22 @@ namespace SorLlmNpc
                 agent.assignedObject = null;
                 TerminalUnlockFailures.Remove(agent.agentID);
                 Vector3 assignedPosBefore = agent.assignedPos;
-                StateSnapshot snapshotBefore = CaptureSnapshot(agent, null);
-                LogHyper("QUEUE", "step " + (i + 1) + "/" + steps.Count + " pre-execute {" + ParsedState(step) + "} inventoryBefore=" + check.InventoryBefore + " playerDistBefore=" + F(check.PlayerDistanceBefore) + " assignedPosBefore=" + assignedPosBefore + " npc=" + AgentState(agent));
-                VerbExecutor.Execute(agent, sheet, step, check);
+                statesnap snapshotBefore = snapnow(agent, null);
+                logh("QUEUE", "step " + (i + 1) + "/" + steps.Count + " pre-execute {" + parsestate(step) + "} inventoryBefore=" + check.InventoryBefore + " playerDistBefore=" + F(check.PlayerDistanceBefore) + " assignedPosBefore=" + assignedPosBefore + " npc=" + npcstate(agent));
+                doverb.Execute(agent, sheet, step, check);
                 check.AttackVictimHealthBefore = check.AttackVictim != null ? check.AttackVictim.health : 0f;
                 if (step.Verb == "break" && check.BreakTarget != null)
                 {
-                    int breakTargetId = check.BreakTarget.GetInstanceID();
-                    int previousOwner;
-                    if (BreakTargetOwners.TryGetValue(breakTargetId, out previousOwner) && previousOwner != agent.agentID)
+                    int n = check.BreakTarget.GetInstanceID();
+                    int n1;
+                    if (BreakTargetOwners.TryGetValue(n, out n1) && n1 != agent.agentID)
                     {
-                        QueueGenerations[previousOwner] = (QueueGenerations.ContainsKey(previousOwner) ? QueueGenerations[previousOwner] : 0) + 1;
-                        LogHyper("QUEUE", "break target overlap, cancelled queue of agent " + previousOwner + " target=" + ObjectState(check.BreakTarget));
+                        QueueGenerations[n1] = (QueueGenerations.ContainsKey(n1) ? QueueGenerations[n1] : 0) + 1;
+                        logh("QUEUE", "break target overlap, cancelled queue of agent " + n1 + " target=" + objinfo(check.BreakTarget));
                     }
-                    BreakTargetOwners[breakTargetId] = agent.agentID;
+                    BreakTargetOwners[n] = agent.agentID;
                 }
-                LogHyper("QUEUE", "step " + (i + 1) + "/" + steps.Count + " post-execute verb=" + step.Verb + " pendingBreak=" + ObjectState(check.BreakTarget) + " pendingGrab=" + ItemState(check.GrabItem) + " npc=" + AgentState(agent));
+                logh("QUEUE", "step " + (i + 1) + "/" + steps.Count + " post-execute verb=" + step.Verb + " pendingBreak=" + objinfo(check.BreakTarget) + " pendingGrab=" + iteminfo(check.GrabItem) + " npc=" + npcstate(agent));
                 check.GoalsAfterExecute = agent.brain != null && agent.brain.Goals != null ? agent.brain.Goals.Count : 0;
                 if (step.Verb == "break" && check.BreakTarget != null)
                 {
@@ -3018,70 +3019,70 @@ namespace SorLlmNpc
                 }
                 if (check.TargetObject != null)
                 {
-                    StateSnapshot targetSnap = CaptureSnapshot(agent, check.TargetObject);
+                    statesnap targetSnap = snapnow(agent, check.TargetObject);
                     snapshotBefore.HasTarget = targetSnap.HasTarget;
                     snapshotBefore.TargetLocked = targetSnap.TargetLocked;
                     snapshotBefore.TargetDestroyed = targetSnap.TargetDestroyed;
                 }
-                LogTask(step.Verb, true, "start step " + (i + 1) + "/" + steps.Count + " target=" + step.Target + " amount=" + step.Amount + " npc=" + agent.agentName + " pos=" + agent.tr.position);
-                LogHyper("QUEUE", "step " + (i + 1) + "/" + steps.Count + " targetResolution hasTargetPos=" + check.HasTargetPos + " targetPos=" + check.TargetPos + " targetObject=" + ObjectState(check.TargetObject) + " goalsAfterExecute=" + check.GoalsAfterExecute);
-                bool unresolved = (step.Verb == "shakedown" && check.ShakedownVictim == null) || ((step.Verb == "gohere" || step.Verb == "ruckus") && !check.GoResolved) || (step.Verb == "hack" && check.HackTarget == null) || (step.Verb == "break" && check.BreakTarget == null) || (((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "interact") && agent.assignedObject == null) || (step.Verb == "grab" && check.GrabItem == null);
-                if (unresolved)
+                logtsk(step.Verb, true, "start step " + (i + 1) + "/" + steps.Count + " target=" + step.Target + " amount=" + step.Amount + " npc=" + agent.agentName + " pos=" + agent.tr.position);
+                logh("QUEUE", "step " + (i + 1) + "/" + steps.Count + " targetResolution hasTargetPos=" + check.HasTargetPos + " targetPos=" + check.TargetPos + " targetObject=" + objinfo(check.TargetObject) + " goalsAfterExecute=" + check.GoalsAfterExecute);
+                bool chk = (step.Verb == "shakedown" && check.ShakedownVictim == null) || ((step.Verb == "gohere" || step.Verb == "ruckus") && !check.GoResolved) || (step.Verb == "hack" && check.HackTarget == null) || (step.Verb == "break" && check.BreakTarget == null) || (((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "interact") && agent.assignedObject == null) || (step.Verb == "grab" && check.GrabItem == null);
+                if (chk)
                 {
                     check.ArrivalOk = false;
                     check.ArrivalReason = "target unresolved target=" + step.Target;
                     check.ExecutionOk = false;
                     check.ExecutionReason = "not executed, target unresolved";
-                    LogTask(step.Verb, false, "arrival step " + (i + 1) + "/" + steps.Count + " " + check.ArrivalReason);
-                    LogTask(step.Verb, false, "complete step " + (i + 1) + "/" + steps.Count + " arrival=False execution=False " + check.ExecutionReason);
-                    LogStepVerdict(agent, step, i, steps.Count, check, snapshotBefore, outcome);
-                    if (step.Verb == "hack") RestoreHackEmployer(agent, check);
+                    logtsk(step.Verb, false, "arrival step " + (i + 1) + "/" + steps.Count + " " + check.ArrivalReason);
+                    logtsk(step.Verb, false, "complete step " + (i + 1) + "/" + steps.Count + " arrival=False execution=False " + check.ExecutionReason);
+                    logstep(agent, step, i, steps.Count, check, snapshotBefore, outcome);
+                    if (step.Verb == "hack") hackboss(agent, check);
                     if (i + 1 < steps.Count && (step.Verb == "unlock" || step.Verb == "lockpick" || step.Verb == "grab" || step.Verb == "follow" || step.Verb == "steal"))
                     {
-                        LogTask(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " unresolved prerequisite, aborting dependent steps");
+                        logtsk(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " unresolved prerequisite, aborting dependent steps");
                         break;
                     }
                     continue;
                 }
                 yield return WaitArrival(agent, step, check, generation);
-                LogTask(step.Verb, check.ArrivalOk, "arrival step " + (i + 1) + "/" + steps.Count + " " + check.ArrivalReason);
+                logtsk(step.Verb, check.ArrivalOk, "arrival step " + (i + 1) + "/" + steps.Count + " " + check.ArrivalReason);
                 bool supersededNow = generation != 0 && QueueGenerations.ContainsKey(agent.agentID) && QueueGenerations[agent.agentID] != generation;
                 bool travelVerb = step.Verb == "break" || step.Verb == "unlock" || step.Verb == "lockpick" || step.Verb == "steal" || step.Verb == "grab" || step.Verb == "interact" || step.Verb == "hack" || step.Verb == "gohere" || step.Verb == "ruckus" || step.Verb == "shakedown";
                 if (supersededNow || (travelVerb && (!check.ArrivalOk || check.TerminalFailure)))
                 {
                     check.ExecutionOk = false;
                     if (string.IsNullOrEmpty(check.ExecutionReason) || check.ExecutionReason == "not executed, target unresolved") check.ExecutionReason = supersededNow ? "queue superseded during arrival" : "arrival failed, execution skipped: " + check.ArrivalReason;
-                    LogHyper("QUEUE", "skipping WaitExecution verb=" + step.Verb + " superseded=" + supersededNow + " arrivalOk=" + check.ArrivalOk + " terminal=" + check.TerminalFailure);
+                    logh("QUEUE", "skipping WaitExecution verb=" + step.Verb + " superseded=" + supersededNow + " arrivalOk=" + check.ArrivalOk + " terminal=" + check.TerminalFailure);
                 }
                 else yield return WaitExecution(agent, step, check, generation);
-                LogTask(step.Verb, check.ArrivalOk && check.ExecutionOk, "complete step " + (i + 1) + "/" + steps.Count + " arrival=" + check.ArrivalOk + " execution=" + check.ExecutionOk + " " + check.ExecutionReason + " job=" + agent.job + " goals=" + (agent.brain != null && agent.brain.Goals != null ? agent.brain.Goals.Count : 0));
-                if ((step.Verb == "gohere" || step.Verb == "ruckus") && check.CommanderSet && agent.commander == player && agent.employer != player) { agent.commander = check.PrevCommander; LogHyper("QUEUE", "commander restored after " + step.Verb + " npc=" + agent.agentName + "/" + agent.agentID); }
+                logtsk(step.Verb, check.ArrivalOk && check.ExecutionOk, "complete step " + (i + 1) + "/" + steps.Count + " arrival=" + check.ArrivalOk + " execution=" + check.ExecutionOk + " " + check.ExecutionReason + " job=" + agent.job + " goals=" + (agent.brain != null && agent.brain.Goals != null ? agent.brain.Goals.Count : 0));
+                if ((step.Verb == "gohere" || step.Verb == "ruckus") && check.CommanderSet && agent.commander == player && agent.employer != player) { agent.commander = check.PrevCommander; logh("QUEUE", "commander restored after " + step.Verb + " npc=" + agent.agentName + "/" + agent.agentID); }
                 bool retryEligible = (!check.ArrivalOk || !check.ExecutionOk) && !check.TerminalFailure && !(check.TargetObject != null && check.TargetObject.destroyed) && (step.Verb == "grab" || (step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "break");
-                string verdict = LogStepVerdict(agent, step, i, steps.Count, check, snapshotBefore, outcome, !retryEligible, 1);
+                string verdict = logstep(agent, step, i, steps.Count, check, snapshotBefore, outcome, !retryEligible, 1);
                 if (verdict == "SUCCESS" && step.Verb != "none" && step.Verb != "trade") outcome.AnySuccess = true;
-                if (step.Verb == "hack") RestoreHackEmployer(agent, check);
+                if (step.Verb == "hack") hackboss(agent, check);
                 if (retryEligible)
                 {
-                    LogTask(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " failed first attempt, retrying once");
-                    check = new QueueCheck();
+                    logtsk(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " failed first attempt, retrying once");
+                    check = new qcheck();
                     check.Generation = generation;
                     check.DebugBang = outcome.DebugBang;
                     check.StartPos = agent.tr.position;
                     check.TradeCountBefore = TradeProposalCounts.ContainsKey(agent.agentID) ? TradeProposalCounts[agent.agentID] : 0;
-                    check.InventoryBefore = InventoryTotal(agent);
-                    PrepareDiscountCheck(agent, step, check);
+                    check.InventoryBefore = invtot(agent);
+                    discprep(agent, step, check);
                 check.HaggleCountBefore = PriceOverrideSetCounts.ContainsKey(agent.agentID) ? PriceOverrideSetCounts[agent.agentID] : 0;
                     check.PlayerDistanceBefore = player != null ? Vector2.Distance(agent.tr.position, player.tr.position) : 0f;
                     agent.tempDontMove = false;
                     agent.assignedObject = null;
                     TerminalUnlockFailures.Remove(agent.agentID);
-                    StateSnapshot retryBefore = CaptureSnapshot(agent, null);
-                    VerbExecutor.Execute(agent, sheet, step, check);
+                    statesnap retryBefore = snapnow(agent, null);
+                    doverb.Execute(agent, sheet, step, check);
                     check.AttackVictimHealthBefore = check.AttackVictim != null ? check.AttackVictim.health : 0f;
                     if (step.Verb == "break" && check.BreakTarget != null) { check.TargetObject = check.BreakTarget; check.TargetPos = check.TargetObject.tr.position; check.HasTargetPos = true; }
                     else if (agent.assignedObject != null && ((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "interact")) { check.TargetObject = agent.assignedObject; check.TargetPos = agent.assignedObject.tr.position; check.HasTargetPos = true; }
                     else { check.TargetPos = agent.assignedPos; check.HasTargetPos = true; }
-                    if (check.TargetObject != null) { StateSnapshot retryTargetSnap = CaptureSnapshot(agent, check.TargetObject); retryBefore.HasTarget = retryTargetSnap.HasTarget; retryBefore.TargetLocked = retryTargetSnap.TargetLocked; retryBefore.TargetDestroyed = retryTargetSnap.TargetDestroyed; }
+                    if (check.TargetObject != null) { statesnap retryTargetSnap = snapnow(agent, check.TargetObject); retryBefore.HasTarget = retryTargetSnap.HasTarget; retryBefore.TargetLocked = retryTargetSnap.TargetLocked; retryBefore.TargetDestroyed = retryTargetSnap.TargetDestroyed; }
                     bool retryUnresolved = (step.Verb == "break" && check.BreakTarget == null) || (((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "interact") && agent.assignedObject == null) || (step.Verb == "grab" && check.GrabItem == null);
                     if (!retryUnresolved)
                     {
@@ -3093,31 +3094,31 @@ namespace SorLlmNpc
                             check.ExecutionReason = retrySuperseded ? "queue superseded during retry arrival" : "retry arrival failed, execution skipped: " + check.ArrivalReason;
                         }
                         else yield return WaitExecution(agent, step, check, generation);
-                        if (step.Verb == "hack") RestoreHackEmployer(agent, check);
-                        string retryVerdict = LogStepVerdict(agent, step, i, steps.Count, check, retryBefore, outcome, true, 2);
+                        if (step.Verb == "hack") hackboss(agent, check);
+                        string retryVerdict = logstep(agent, step, i, steps.Count, check, retryBefore, outcome, true, 2);
                         if (retryVerdict == "SUCCESS" && step.Verb != "none") outcome.AnySuccess = true;
-                        LogTask(step.Verb, check.ArrivalOk && check.ExecutionOk, "retry step " + (i + 1) + "/" + steps.Count + " arrival=" + check.ArrivalOk + " execution=" + check.ExecutionOk + " " + check.ExecutionReason);
+                        logtsk(step.Verb, check.ArrivalOk && check.ExecutionOk, "retry step " + (i + 1) + "/" + steps.Count + " arrival=" + check.ArrivalOk + " execution=" + check.ExecutionOk + " " + check.ExecutionReason);
                     }
                     else
                     {
                         check.ArrivalOk = false;
                         check.ExecutionOk = false;
                         check.ExecutionReason = "retry target unresolved";
-                        LogStepVerdict(agent, step, i, steps.Count, check, retryBefore, outcome, true, 2);
+                        logstep(agent, step, i, steps.Count, check, retryBefore, outcome, true, 2);
                     }
                 }
                 if (!check.ArrivalOk || !check.ExecutionOk)
                 {
                     if (i + 1 < steps.Count && (step.Verb == "unlock" || step.Verb == "lockpick" || step.Verb == "grab" || step.Verb == "follow" || step.Verb == "steal" || step.Verb == "break"))
                     {
-                        LogTask(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " failed prerequisite, aborting dependent steps");
+                        logtsk(step.Verb, false, "step " + (i + 1) + "/" + steps.Count + " failed prerequisite, aborting dependent steps");
                         break;
                     }
                     continue;
                 }
-                LogHyper("QUEUE", "step " + (i + 1) + "/" + steps.Count + " succeeded, continuing npc=" + AgentState(agent));
+                logh("QUEUE", "step " + (i + 1) + "/" + steps.Count + " succeeded, continuing npc=" + npcstate(agent));
             }
-            if (wasFollowing && agent != null && !agent.dead && agent.job != "Follow" && (generation == 0 || !QueueGenerations.ContainsKey(agent.agentID) || QueueGenerations[agent.agentID] == generation))
+            if (ok2 && agent != null && !agent.dead && agent.job != "Follow" && (generation == 0 || !QueueGenerations.ContainsKey(agent.agentID) || QueueGenerations[agent.agentID] == generation))
             {
                 Agent restorePlayer = GameController.gameController != null ? GameController.gameController.playerAgent : null;
                 if (restorePlayer != null && agent.relationships.GetRel(restorePlayer) == "Aligned")
@@ -3125,39 +3126,39 @@ namespace SorLlmNpc
                     agent.job = "Follow";
                     agent.jobCode = jobType.Follow;
                     agent.SetFollowing(restorePlayer);
-                    LogHyper("QUEUE", "follow restored after queue npc=" + agent.agentName + "/" + agent.agentID);
+                    logh("QUEUE", "follow restored after queue npc=" + agent.agentName + "/" + agent.agentID);
                 }
             }
-            LogHyper("QUEUE-SUMMARY", "steps=" + steps.Count + " attempted=" + outcome.StepsAttempted + " succeeded=" + outcome.StepsSucceeded + " failed=" + outcome.StepsFailed + " unverified=" + outcome.StepsUnverified + " npc=" + AgentState(agent));
-            LogHyper("QUEUE", "RunQueue complete all steps=" + steps.Count + " npc=" + AgentState(agent));
+            logh("QUEUE-SUMMARY", "steps=" + steps.Count + " attempted=" + outcome.StepsAttempted + " succeeded=" + outcome.StepsSucceeded + " failed=" + outcome.StepsFailed + " unverified=" + outcome.StepsUnverified + " npc=" + npcstate(agent));
+            logh("QUEUE", "RunQueue complete all steps=" + steps.Count + " npc=" + npcstate(agent));
         }
 
-        private static void RestoreHackEmployer(Agent agent, QueueCheck check)
+        private static void hackboss(Agent agent, qcheck check)
         {
             try
             {
                 if (agent == null) return;
                 if (check == null || check.HackTarget == null) return;
-                HackRestoreState state;
+                hackbck state;
                 if (ActiveHacks.TryGetValue(agent.agentID, out state) && state.Agent == agent)
                 {
-                    if (state.Generation != check.Generation) { LogHyper("HACK", "skipping restore, active hack belongs to newer queue gen=" + state.Generation + " stepGen=" + check.Generation + " npc=" + agent.agentName + "/" + agent.agentID); return; }
-                    RestoreActiveHack(state, "queue step end");
+                    if (state.Generation != check.Generation) { logh("HACK", "skipping restore, active hack belongs to newer queue gen=" + state.Generation + " stepGen=" + check.Generation + " npc=" + agent.agentName + "/" + agent.agentID); return; }
+                    hackunreg(state, "queue step end");
                     return;
                 }
-                RestoreActiveHack(new HackRestoreState { Agent = agent, PrevEmployer = check.HackPrevEmployer, PrevCommander = check.HackPrevCommander, Target = check.HackTarget, StartedAt = Time.time, Generation = check.Generation }, "queue step end unregistered");
+                hackunreg(new hackbck { Agent = agent, PrevEmployer = check.HackPrevEmployer, PrevCommander = check.HackPrevCommander, Target = check.HackTarget, StartedAt = Time.time, Generation = check.Generation }, "queue step end unregistered");
             }
             catch (Exception ex) { LogError("HACK", ex, "RestoreHackEmployer"); }
         }
 
-        private IEnumerator WaitArrival(Agent agent, ParsedReply step, QueueCheck check, int generation = 0)
+        private IEnumerator WaitArrival(Agent agent, replydata step, qcheck check, int generation = 0)
         {
-            float timeout = 3f;
-            if (step.Verb == "break" || (step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "grab" || step.Verb == "interact" || step.Verb == "hack" || step.Verb == "gohere" || step.Verb == "ruckus" || step.Verb == "shakedown") timeout = 25f;
-            else if (step.Verb == "attack" || step.Verb == "hostile") timeout = 10f;
-            else if (step.Verb == "follow" || step.Verb == "follower" || step.Verb == "flee") timeout = 5f;
-            LogHyper("ARRIVAL", "begin verb=" + step.Verb + " target=" + Esc(step.Target) + " timeoutSec=" + timeout + " hasTargetPos=" + check.HasTargetPos + " targetPos=" + check.TargetPos + " targetObject=" + ObjectState(check.TargetObject) + " npc=" + AgentState(agent));
-            float waited = 0f;
+            float f1 = 3f;
+            if (step.Verb == "break" || (step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "grab" || step.Verb == "interact" || step.Verb == "hack" || step.Verb == "gohere" || step.Verb == "ruckus" || step.Verb == "shakedown") f1 = 25f;
+            else if (step.Verb == "attack" || step.Verb == "hostile") f1 = 10f;
+            else if (step.Verb == "follow" || step.Verb == "follower" || step.Verb == "flee") f1 = 5f;
+            logh("ARRIVAL", "begin verb=" + step.Verb + " target=" + Esc(step.Target) + " timeoutSec=" + f1 + " hasTargetPos=" + check.HasTargetPos + " targetPos=" + check.TargetPos + " targetObject=" + objinfo(check.TargetObject) + " npc=" + npcstate(agent));
+            float f2 = 0f;
             while (true)
             {
                 if (agent == null || agent.dead)
@@ -3172,37 +3173,37 @@ namespace SorLlmNpc
                     check.ArrivalOk = false;
                     check.ArrivalReason = "queue superseded during arrival gen=" + generation;
                     check.TerminalFailure = true;
-                    LogHyper("ARRIVAL", "superseded abort verb=" + step.Verb + " gen=" + generation);
+                    logh("ARRIVAL", "superseded abort verb=" + step.Verb + " gen=" + generation);
                     yield break;
                 }
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
-                bool arrived = false;
-                string reason = "waiting";
+                bool ok1 = false;
+                string s = "waiting";
                 if (step.Verb == "break" || (step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "grab" || step.Verb == "interact" || step.Verb == "hack")
                 {
                     if (step.Verb == "hack" && check.HackTarget != null && check.HackTarget.hiredHackerHacking)
                     {
-                        arrived = true;
-                        reason = "hiredHackerHacking=true";
+                        ok1 = true;
+                        s = "hiredHackerHacking=true";
                     }
                     else if (step.Verb == "break" && check.TargetObject != null && check.TargetObject.destroyed)
                     {
-                        arrived = true;
-                        reason = "target destroyed";
+                        ok1 = true;
+                        s = "target destroyed";
                     }
                     else if (check.TargetObject == null && (step.Verb == "break" || (step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "interact") && check.HasTargetPos && Vector2.Distance(agent.tr.position, check.TargetPos) > 1.4f)
                     {
-                        reason = "target object missing";
+                        s = "target object missing";
                     }
                     else if (check.HasTargetPos)
                     {
                         float dist = Vector2.Distance(agent.tr.position, check.TargetPos);
-                        arrived = dist <= 1.4f;
-                        reason = "dist=" + dist.ToString("0.0");
+                        ok1 = dist <= 1.4f;
+                        s = "dist=" + dist.ToString("0.0");
                     }
                     else
                     {
-                        reason = "no target position resolved";
+                        s = "no target position resolved";
                     }
                 }
                 else if (step.Verb == "attack" || step.Verb == "hostile")
@@ -3210,138 +3211,138 @@ namespace SorLlmNpc
                     Agent victim = check.AttackVictim != null ? check.AttackVictim : player;
                     if (agent.opponent != null && victim != null && agent.opponent != victim)
                     {
-                        LogHyper("ARRIVAL", "attack opponent mismatch opponent=" + agent.opponent.agentName + "/" + agent.opponent.agentID + " victim=" + victim.agentName + "/" + victim.agentID + " clearing and re-asserting");
+                        logh("ARRIVAL", "attack opponent mismatch opponent=" + agent.opponent.agentName + "/" + agent.opponent.agentID + " victim=" + victim.agentName + "/" + victim.agentID + " clearing and re-asserting");
                         agent.opponent = null;
                         agent.opponentID = -1;
-                        if (waited - check.LastReassertAt >= 1f)
+                        if (f2 - check.LastReassertAt >= 1f)
                         {
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             agent.agentActive = true;
                             agent.agentInteractions.Attack(agent, player, victim, true);
                         }
-                        reason = "opponent mismatch cleared, victim=" + victim.agentName;
+                        s = "opponent mismatch cleared, victim=" + victim.agentName;
                     }
                     else if (agent.opponent != null && victim != null && agent.opponent == victim)
                     {
                         float dist = Vector2.Distance(agent.tr.position, victim.tr.position);
-                        arrived = dist <= 1.6f || victim.dead;
-                        reason = "opponent=victim dist=" + dist.ToString("0.0");
+                        ok1 = dist <= 1.6f || victim.dead;
+                        s = "opponent=victim dist=" + dist.ToString("0.0");
                     }
                     else
                     {
-                        if (victim != null && waited - check.LastReassertAt >= 2f)
+                        if (victim != null && f2 - check.LastReassertAt >= 2f)
                         {
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             agent.agentActive = true;
                             agent.agentInteractions.Attack(agent, player, victim, true);
-                            LogHyper("ARRIVAL", "attack re-asserted victim=" + victim.agentName + "/" + victim.agentID + " job=" + agent.job);
+                            logh("ARRIVAL", "attack re-asserted victim=" + victim.agentName + "/" + victim.agentID + " job=" + agent.job);
                         }
-                        reason = "no opponent, victim=" + (victim != null ? victim.agentName : "none");
+                        s = "no opponent, victim=" + (victim != null ? victim.agentName : "none");
                     }
                 }
                 else if (step.Verb == "follow" || step.Verb == "follower")
                 {
-                    arrived = agent.job == "Follow";
-                    reason = "job=" + agent.job;
+                    ok1 = agent.job == "Follow";
+                    s = "job=" + agent.job;
                 }
                 else if (step.Verb == "flee")
                 {
-                    arrived = HasGoal<GoalFlee>(agent);
-                    reason = "flee goal=" + arrived;
+                    ok1 = HasGoal<GoalFlee>(agent);
+                    s = "flee goal=" + ok1;
                 }
                 else if (step.Verb == "gohere" || step.Verb == "ruckus")
                 {
                     if (check.HasTargetPos)
                     {
                         float dist = Vector2.Distance(agent.tr.position, check.TargetPos);
-                        arrived = dist <= 1.6f;
-                        reason = "job=" + agent.job + " target dist=" + dist.ToString("0.0");
+                        ok1 = dist <= 1.6f;
+                        s = "job=" + agent.job + " target dist=" + dist.ToString("0.0");
                     }
-                    else reason = "no target position resolved";
+                    else s = "no target position resolved";
                 }
                 else if (step.Verb == "shakedown")
                 {
-                    if (check.ShakedownVictim == null) reason = "no victim";
-                    else if (check.ShakedownVictim.dead) { arrived = false; reason = "victim dead"; check.TerminalFailure = true; }
+                    if (check.ShakedownVictim == null) s = "no victim";
+                    else if (check.ShakedownVictim.dead) { ok1 = false; s = "victim dead"; check.TerminalFailure = true; }
                     else
                     {
                         float dist = Vector2.Distance(agent.tr.position, check.ShakedownVictim.tr.position);
-                        arrived = dist <= 2.2f;
-                        reason = "victim=" + check.ShakedownVictim.agentName + " dist=" + dist.ToString("0.0");
-                        if (!arrived && player != null && Vector2.Distance(agent.assignedPos, check.ShakedownVictim.tr.position) > 2f && waited - check.LastReassertAt >= 2f)
+                        ok1 = dist <= 2.2f;
+                        s = "victim=" + check.ShakedownVictim.agentName + " dist=" + dist.ToString("0.0");
+                        if (!ok1 && player != null && Vector2.Distance(agent.assignedPos, check.ShakedownVictim.tr.position) > 2f && f2 - check.LastReassertAt >= 2f)
                         {
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             agent.agentActive = true;
                             agent.tempDontMove = false;
                             agent.agentInteractions.GoHere(agent, player, check.ShakedownVictim.tr.position);
-                            LogHyper("ARRIVAL", "shakedown GoHere re-issued, victim moved dist=" + dist.ToString("0.0"));
+                            logh("ARRIVAL", "shakedown GoHere re-issued, victim moved dist=" + dist.ToString("0.0"));
                         }
                     }
                 }
                 else if (step.Verb == "give" || step.Verb == "discount" || step.Verb == "haggle" || step.Verb == "receive" || step.Verb == "invite" || step.Verb == "befriend" || step.Verb == "hire")
                 {
                     float dist = player != null ? Vector2.Distance(agent.tr.position, player.tr.position) : 999f;
-                    arrived = dist <= 3.5f;
-                    reason = "player dist=" + dist.ToString("0.0");
+                    ok1 = dist <= 3.5f;
+                    s = "player dist=" + dist.ToString("0.0");
                 }
                 else
                 {
-                    arrived = true;
-                    reason = "no travel needed";
+                    ok1 = true;
+                    s = "no travel needed";
                 }
-                if (step.Verb == "grab" && !arrived && check.GrabItem != null && agent.defaultGoal != "GoGet")
+                if (step.Verb == "grab" && !ok1 && check.GrabItem != null && agent.defaultGoal != "GoGet")
                 {
                     agent.SetGoGettingTarget(check.GrabItem);
                     agent.SetDefaultGoal("GoGet");
                     agent.agentActive = true;
-                    LogHyper("ARRIVAL", "grab goal re-asserted target=" + ItemState(check.GrabItem));
+                    logh("ARRIVAL", "grab goal re-asserted target=" + iteminfo(check.GrabItem));
                 }
-                if (step.Verb == "break" && !arrived && check.TargetObject != null && !check.TargetObject.destroyed && player != null && waited - check.LastReassertAt >= 2f && agent.job != "Attack")
+                if (step.Verb == "break" && !ok1 && check.TargetObject != null && !check.TargetObject.destroyed && player != null && f2 - check.LastReassertAt >= 2f && agent.job != "Attack")
                 {
-                    check.LastReassertAt = waited;
+                    check.LastReassertAt = f2;
                     if (check.TargetObject.objectAgent == null) check.TargetObject.SpawnObjectAgent();
                     agent.agentActive = true;
                     agent.tempDontMove = false;
                     agent.assignedPos = check.TargetObject.tr.position;
                     agent.agentInteractions.Attack(agent, player, check.TargetObject, true);
-                    LogHyper("ARRIVAL", "break goal re-asserted target=" + ObjectState(check.TargetObject) + " job=" + agent.job);
+                    logh("ARRIVAL", "break goal re-asserted target=" + objinfo(check.TargetObject) + " job=" + agent.job);
                 }
-                if (step.Verb == "hack" && !arrived && check.HackTarget != null && player != null && agent.job != "HackSomething" && waited - check.LastReassertAt >= 4f)
+                if (step.Verb == "hack" && !ok1 && check.HackTarget != null && player != null && agent.job != "HackSomething" && f2 - check.LastReassertAt >= 4f)
                 {
-                    check.LastReassertAt = waited;
+                    check.LastReassertAt = f2;
                     agent.agentActive = true;
                     agent.tempDontMove = false;
-                    RegisterActiveHack(agent, check.HackPrevEmployer, check.HackPrevCommander, check.HackTarget, check.Generation);
+                    hackreg(agent, check.HackPrevEmployer, check.HackPrevCommander, check.HackTarget, check.Generation);
                     agent.employer = player;
                     agent.commander = player;
                     agent.agentInteractions.HackSomething(agent, player, check.HackTarget);
-                    LogHyper("ARRIVAL", "hack job re-asserted target=" + check.HackTarget.objectName + " job=" + agent.job);
+                    logh("ARRIVAL", "hack job re-asserted target=" + check.HackTarget.objectName + " job=" + agent.job);
                 }
                 if ((step.Verb == "unlock" || step.Verb == "lockpick") && TerminalUnlockFailures.ContainsKey(agent.agentID))
                 {
                     check.TerminalFailure = true;
                     check.ArrivalOk = false;
                     check.ArrivalReason = "terminal unlock failure: " + TerminalUnlockFailures[agent.agentID];
-                    LogHyper("ARRIVAL", "TERMINAL unlock fail-fast reason=" + Esc(check.ArrivalReason));
+                    logh("ARRIVAL", "TERMINAL unlock fail-fast reason=" + Esc(check.ArrivalReason));
                     yield break;
                 }
-                if (VerboseEnabled()) LogHyper("ARRIVAL-POLL", "verb=" + step.Verb + " waited=" + F(waited) + "/" + timeout + " arrived=" + arrived + " reason=" + Esc(reason) + " pos=" + agent.tr.position + " job=" + Esc(agent.job) + " defaultGoal=" + Esc(agent.defaultGoal) + " assignedPos=" + agent.assignedPos + " assignedObject=" + ObjectState(agent.assignedObject) + " opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID : "none") + " goals{" + GoalsState(agent) + "}");
-                if (arrived)
+                if (verbon()) logh("ARRIVAL-POLL", "verb=" + step.Verb + " waited=" + F(f2) + "/" + f1 + " arrived=" + ok1 + " reason=" + Esc(s) + " pos=" + agent.tr.position + " job=" + Esc(agent.job) + " defaultGoal=" + Esc(agent.defaultGoal) + " assignedPos=" + agent.assignedPos + " assignedObject=" + objinfo(agent.assignedObject) + " opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID : "none") + " goals{" + goalsinfo(agent) + "}");
+                if (ok1)
                 {
                     check.ArrivalOk = true;
-                    check.ArrivalReason = reason;
-                    LogHyper("ARRIVAL", "ok verb=" + step.Verb + " waited=" + F(waited) + " reason=" + Esc(reason) + " npc=" + AgentState(agent));
+                    check.ArrivalReason = s;
+                    logh("ARRIVAL", "ok verb=" + step.Verb + " waited=" + F(f2) + " reason=" + Esc(s) + " npc=" + npcstate(agent));
                     yield break;
                 }
-                if (waited >= timeout)
+                if (f2 >= f1)
                 {
                     check.ArrivalOk = false;
-                    check.ArrivalReason = "timeout " + timeout + "s " + reason;
-                    LogHyper("ARRIVAL", "TIMEOUT verb=" + step.Verb + " waited=" + F(waited) + " reason=" + Esc(check.ArrivalReason) + " npc=" + AgentState(agent));
-                    LogNearbySnapshot("ARRIVAL-TIMEOUT-NEARBY", agent);
+                    check.ArrivalReason = "timeout " + f1 + "s " + s;
+                    logh("ARRIVAL", "TIMEOUT verb=" + step.Verb + " waited=" + F(f2) + " reason=" + Esc(check.ArrivalReason) + " npc=" + npcstate(agent));
+                    lognear("ARRIVAL-TIMEOUT-NEARBY", agent);
                     yield break;
                 }
-                waited += 0.25f;
+                f2 += 0.25f;
                 yield return new WaitForSeconds(0.25f);
             }
         }
@@ -3356,18 +3357,19 @@ namespace SorLlmNpc
                 }
             }
             catch (Exception ex) { LogError("GOALS", ex, "HasGoal " + typeof(T).Name); }
-            return false;
+            bool tmp25 = false;
+            return tmp25;
         }
 
-        private IEnumerator WaitExecution(Agent agent, ParsedReply step, QueueCheck check, int generation = 0)
+        private IEnumerator WaitExecution(Agent agent, replydata step, qcheck check, int generation = 0)
         {
-            float timeout = 3f;
-            if ((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "grab") timeout = 6f;
-            else if (step.Verb == "break") timeout = 20f;
-            else if (step.Verb == "attack" || step.Verb == "hostile") timeout = 10f;
-            else if (step.Verb == "hack") timeout = 15f;
-            LogHyper("EXECUTION", "begin verb=" + step.Verb + " target=" + Esc(step.Target) + " amount=" + step.Amount + " timeoutSec=" + timeout + " inventoryBefore=" + check.InventoryBefore + " arrivalOk=" + check.ArrivalOk + " targetObject=" + ObjectState(check.TargetObject) + " npc=" + AgentState(agent));
-            float waited = 0f;
+            float f1 = 3f;
+            if ((step.Verb == "unlock" || step.Verb == "lockpick") || step.Verb == "steal" || step.Verb == "grab") f1 = 6f;
+            else if (step.Verb == "break") f1 = 20f;
+            else if (step.Verb == "attack" || step.Verb == "hostile") f1 = 10f;
+            else if (step.Verb == "hack") f1 = 15f;
+            logh("EXECUTION", "begin verb=" + step.Verb + " target=" + Esc(step.Target) + " amount=" + step.Amount + " timeoutSec=" + f1 + " inventoryBefore=" + check.InventoryBefore + " arrivalOk=" + check.ArrivalOk + " targetObject=" + objinfo(check.TargetObject) + " npc=" + npcstate(agent));
+            float f2 = 0f;
             while (true)
             {
                 if (agent == null || agent.dead)
@@ -3382,30 +3384,30 @@ namespace SorLlmNpc
                     check.ExecutionOk = false;
                     check.ExecutionReason = "queue superseded during execution gen=" + generation;
                     check.TerminalFailure = true;
-                    LogHyper("EXECUTION", "superseded abort verb=" + step.Verb + " gen=" + generation);
+                    logh("EXECUTION", "superseded abort verb=" + step.Verb + " gen=" + generation);
                     yield break;
                 }
                 Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
                 bool done = false;
-                string reason = "waiting";
+                string s = "waiting";
                 switch (step.Verb)
                 {
                     case "break":
                         done = check.TargetObject == null || check.TargetObject.destroyed || !check.TargetObject.gameObject.activeInHierarchy;
-                        reason = "object=" + (check.TargetObject != null ? check.TargetObject.objectName + " destroyed=" + check.TargetObject.destroyed : "gone") + " job=" + agent.job + " reattacks=" + check.BreakReattacks;
-                        if (!done && check.TargetObject != null && player != null && waited >= 2f && check.BreakReattacks < 6 && agent.job != "Attack" && waited - check.LastReassertAt >= 2f)
+                        s = "object=" + (check.TargetObject != null ? check.TargetObject.objectName + " destroyed=" + check.TargetObject.destroyed : "gone") + " job=" + agent.job + " reattacks=" + check.BreakReattacks;
+                        if (!done && check.TargetObject != null && player != null && f2 >= 2f && check.BreakReattacks < 6 && agent.job != "Attack" && f2 - check.LastReassertAt >= 2f)
                         {
                             check.BreakReattacks++;
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             if (check.TargetObject.objectAgent == null) check.TargetObject.SpawnObjectAgent();
                             agent.agentActive = true;
                             agent.agentInteractions.Attack(agent, player, check.TargetObject, true);
-                            LogHyper("EXECUTION", "break re-attack " + check.BreakReattacks + " target=" + ObjectState(check.TargetObject) + " job=" + agent.job);
+                            logh("EXECUTION", "break re-attack " + check.BreakReattacks + " target=" + objinfo(check.TargetObject) + " job=" + agent.job);
                         }
                         break;
                     case "grab":
-                        done = InventoryTotal(agent) > check.InventoryBefore;
-                        reason = "inventory " + check.InventoryBefore + "->" + InventoryTotal(agent);
+                        done = invtot(agent) > check.InventoryBefore;
+                        s = "inventory " + check.InventoryBefore + "->" + invtot(agent);
                         break;
                     case "unlock":
                     case "lockpick":
@@ -3413,44 +3415,44 @@ namespace SorLlmNpc
                         {
                             done = false;
                             check.TerminalFailure = true;
-                            reason = "terminal unlock failure: " + TerminalUnlockFailures[agent.agentID];
+                            s = "terminal unlock failure: " + TerminalUnlockFailures[agent.agentID];
                             break;
                         }
                         Door door = check.TargetObject as Door;
                         Safe safe = check.TargetObject as Safe;
                         done = (door != null && !door.locked) || (safe != null && !safe.locked);
-                        reason = door != null ? "door locked=" + door.locked : (safe != null ? "safe locked=" + safe.locked : "no door/safe target");
+                        s = door != null ? "door locked=" + door.locked : (safe != null ? "safe locked=" + safe.locked : "no door/safe target");
                         break;
                     case "steal":
                         if (TerminalUnlockFailures.ContainsKey(agent.agentID))
                         {
                             done = false;
                             check.TerminalFailure = true;
-                            reason = "terminal failure: " + TerminalUnlockFailures[agent.agentID];
+                            s = "terminal failure: " + TerminalUnlockFailures[agent.agentID];
                             break;
                         }
-                        bool containerEmpty = false;
+                        bool ok1 = false;
                         if (check.TargetObject != null && check.TargetObject.objectInvDatabase != null)
                         {
-                            containerEmpty = true;
-                            foreach (InvItem lootCheck in check.TargetObject.objectInvDatabase.InvItemList) if (lootCheck.invItemCount > 0) containerEmpty = false;
+                            ok1 = true;
+                            foreach (InvItem lootCheck in check.TargetObject.objectInvDatabase.InvItemList) if (lootCheck.invItemCount > 0) ok1 = false;
                         }
-                        done = InventoryTotal(agent) > check.InventoryBefore;
-                        if (!done && containerEmpty && waited >= 0.5f) check.TerminalFailure = true;
-                        reason = "inventory " + check.InventoryBefore + "->" + InventoryTotal(agent) + " containerEmpty=" + containerEmpty + " terminal=" + check.TerminalFailure;
+                        done = invtot(agent) > check.InventoryBefore;
+                        if (!done && ok1 && f2 >= 0.5f) check.TerminalFailure = true;
+                        s = "inventory " + check.InventoryBefore + "->" + invtot(agent) + " containerEmpty=" + ok1 + " terminal=" + check.TerminalFailure;
                         break;
                     case "give":
                     case "drop":
-                        done = InventoryTotal(agent) < check.InventoryBefore;
-                        reason = "inventory " + check.InventoryBefore + "->" + InventoryTotal(agent);
+                        done = invtot(agent) < check.InventoryBefore;
+                        s = "inventory " + check.InventoryBefore + "->" + invtot(agent);
                         break;
                     case "discount":
-                        int expectedPercent = !step.AmountSet ? 25 : Mathf.Clamp(step.Amount, 1, 90);
+                        int n = !step.AmountSet ? 25 : Mathf.Clamp(step.Amount, 1, 90);
                         if (check.DiscountScopeKeys == null || check.DiscountScopeKeys.Count == 0)
                         {
                             done = false;
                             check.TerminalFailure = true;
-                            reason = "targeted discount rejected target=" + Esc(step.Target) + " " + check.DiscountFailReason;
+                            s = "targeted discount rejected target=" + Esc(step.Target) + " " + check.DiscountFailReason;
                             break;
                         }
                         bool discountStored = true;
@@ -3460,17 +3462,17 @@ namespace SorLlmNpc
                         {
                             int storedPercent;
                             bool hasPercent = Discounts.TryGetValue(scopeKey, out storedPercent);
-                            if (!hasPercent || storedPercent != expectedPercent) discountStored = false;
+                            if (!hasPercent || storedPercent != n) discountStored = false;
                             int scopeCount = DiscountSetCounts.ContainsKey(scopeKey) ? DiscountSetCounts[scopeKey] : 0;
                             if (scopeCount < discountMinCount) discountMinCount = scopeCount;
                             discountScopeState.Add(scopeKey + "=" + (hasPercent ? storedPercent.ToString() : "none") + "x" + scopeCount);
                         }
                         done = discountStored && discountMinCount > check.DiscountCountBefore;
-                        reason = "targeted discount target=" + Esc(step.Target) + " expectedPercent=" + expectedPercent + " scopes=[" + string.Join(",", discountScopeState.ToArray()) + "] setCount " + check.DiscountCountBefore + "->" + discountMinCount;
+                        s = "targeted discount target=" + Esc(step.Target) + " expectedPercent=" + n + " scopes=[" + string.Join(",", discountScopeState.ToArray()) + "] setCount " + check.DiscountCountBefore + "->" + discountMinCount;
                         break;
                     case "haggle":
                         int hagglePrice = Mathf.Clamp(step.Amount, 1, 9999);
-                        List<string> haggleTx = HaggleTransactions(agent.agentName, step.Target);
+                        List<string> haggleTx = hagtxns(agent.agentName, step.Target);
                         int haggleCountNow = PriceOverrideSetCounts.ContainsKey(agent.agentID) ? PriceOverrideSetCounts[agent.agentID] : 0;
                         bool haggleStored = haggleTx.Count > 0;
                         foreach (string txName in haggleTx)
@@ -3479,98 +3481,98 @@ namespace SorLlmNpc
                             if (!PriceOverrides.TryGetValue(agent.agentID + "|" + txName, out storedPrice) || storedPrice != hagglePrice) haggleStored = false;
                         }
                         done = haggleStored && haggleCountNow > check.HaggleCountBefore;
-                        reason = "hagglePrice=" + hagglePrice + " transactions=[" + string.Join(",", haggleTx.ToArray()) + "] stored=" + haggleStored + " setCount " + check.HaggleCountBefore + "->" + haggleCountNow;
+                        s = "hagglePrice=" + hagglePrice + " transactions=[" + string.Join(",", haggleTx.ToArray()) + "] stored=" + haggleStored + " setCount " + check.HaggleCountBefore + "->" + haggleCountNow;
                         break;
                     case "hack":
                         done = check.HackTarget != null && check.HackTarget.hiredHackerHacking;
-                        reason = "hiredHackerHacking=" + (check.HackTarget != null && check.HackTarget.hiredHackerHacking) + " job=" + agent.job + " isOperating=" + agent.isOperating + " employerIsPlayer=" + (player != null && agent.employer == player);
-                        if (!done && check.HackTarget != null && player != null && agent.job != "HackSomething" && waited - check.LastReassertAt >= 4f)
+                        s = "hiredHackerHacking=" + (check.HackTarget != null && check.HackTarget.hiredHackerHacking) + " job=" + agent.job + " isOperating=" + agent.isOperating + " employerIsPlayer=" + (player != null && agent.employer == player);
+                        if (!done && check.HackTarget != null && player != null && agent.job != "HackSomething" && f2 - check.LastReassertAt >= 4f)
                         {
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             agent.agentActive = true;
                             agent.tempDontMove = false;
-                            RegisterActiveHack(agent, check.HackPrevEmployer, check.HackPrevCommander, check.HackTarget, check.Generation);
+                            hackreg(agent, check.HackPrevEmployer, check.HackPrevCommander, check.HackTarget, check.Generation);
                             agent.employer = player;
                             agent.commander = player;
                             agent.agentInteractions.HackSomething(agent, player, check.HackTarget);
-                            LogHyper("EXECUTION", "hack job re-asserted target=" + check.HackTarget.objectName);
+                            logh("EXECUTION", "hack job re-asserted target=" + check.HackTarget.objectName);
                         }
                         break;
                     case "hire":
                         done = player != null && ((agent.employer == player && !ActiveHacks.ContainsKey(agent.agentID)) || agent.job == "Follow");
-                        reason = "employerIsPlayer=" + (player != null && agent.employer == player) + " job=" + agent.job + " rel=" + (player != null ? agent.relationships.GetRel(player) : "none");
+                        s = "employerIsPlayer=" + (player != null && agent.employer == player) + " job=" + agent.job + " rel=" + (player != null ? agent.relationships.GetRel(player) : "none");
                         break;
                     case "gohere":
                         done = check.ArrivalOk && (agent.job == "GoHere" || agent.job == "Follow" || Vector2.Distance(agent.tr.position, check.StartPos) > 0.5f || Vector2.Distance(check.StartPos, check.TargetPos) <= 1.6f);
-                        reason = "arrival=" + check.ArrivalOk + " job=" + agent.job + " moved=" + Vector2.Distance(agent.tr.position, check.StartPos).ToString("0.0") + " assignedPos=" + agent.assignedPos;
+                        s = "arrival=" + check.ArrivalOk + " job=" + agent.job + " moved=" + Vector2.Distance(agent.tr.position, check.StartPos).ToString("0.0") + " assignedPos=" + agent.assignedPos;
                         break;
                     case "ruckus":
                         done = check.ArrivalOk && (agent.job == "Ruckus" || agent.job == "CauseRuckus");
-                        reason = "arrival=" + check.ArrivalOk + " job=" + agent.job + " assignedPos=" + agent.assignedPos;
+                        s = "arrival=" + check.ArrivalOk + " job=" + agent.job + " assignedPos=" + agent.assignedPos;
                         break;
                     case "shakedown":
                         if (check.ShakedownVictim == null)
                         {
                             done = false;
                             check.TerminalFailure = true;
-                            reason = "shakedown victim unresolved";
+                            s = "shakedown victim unresolved";
                             break;
                         }
                         if (check.ArrivalOk && !check.ShakedownCalled && !check.ShakedownVictim.dead)
                         {
                             check.ShakedownCalled = true;
                             check.ShakedownVictim.agentInteractions.Shakedown(check.ShakedownVictim, agent);
-                            LogHyper("EXECUTION", "shakedown called victim=" + check.ShakedownVictim.agentName + "/" + check.ShakedownVictim.agentID + " shaker=" + agent.agentName + "/" + agent.agentID);
+                            logh("EXECUTION", "shakedown called victim=" + check.ShakedownVictim.agentName + "/" + check.ShakedownVictim.agentID + " shaker=" + agent.agentName + "/" + agent.agentID);
                         }
                         done = check.ShakedownVictim.oma.shookDown && check.ShakedownVictim.shookDownAgent == agent;
                         string victimRel = check.ShakedownVictim.relationships.GetRel(agent);
-                        if (!done && check.ShakedownCalled && waited >= 0.5f && victimRel == "Hateful" && check.ShakedownVictim.opponent == agent) check.TerminalFailure = true;
-                        reason = "victim=" + check.ShakedownVictim.agentName + " shookDown=" + check.ShakedownVictim.oma.shookDown + " shookDownAgentIsNpc=" + (check.ShakedownVictim.shookDownAgent == agent) + " victimRelToNpc=" + victimRel + " victimOpponentIsNpc=" + (check.ShakedownVictim.opponent == agent) + " called=" + check.ShakedownCalled;
+                        if (!done && check.ShakedownCalled && f2 >= 0.5f && victimRel == "Hateful" && check.ShakedownVictim.opponent == agent) check.TerminalFailure = true;
+                        s = "victim=" + check.ShakedownVictim.agentName + " shookDown=" + check.ShakedownVictim.oma.shookDown + " shookDownAgentIsNpc=" + (check.ShakedownVictim.shookDownAgent == agent) + " victimRelToNpc=" + victimRel + " victimOpponentIsNpc=" + (check.ShakedownVictim.opponent == agent) + " called=" + check.ShakedownCalled;
                         break;
                     case "buyround":
-                        done = BuyRoundDone && BuyRoundAgentId == agent.agentID;
-                        reason = "buyRoundDone=" + BuyRoundDone;
+                        done = buyroundok && buyroundnpc == agent.agentID;
+                        s = "buyRoundDone=" + buyroundok;
                         break;
                     case "befriend":
                         string befriendCheckRel = player != null ? agent.relationships.GetRel(player) : "";
                         done = befriendCheckRel == "Friendly" || befriendCheckRel == "Loyal" || befriendCheckRel == "Aligned";
-                        reason = "rel=" + befriendCheckRel;
+                        s = "rel=" + befriendCheckRel;
                         break;
                     case "interact":
-                        string interactStateNow = VerbExecutor.InteractStateOf(check.TargetObject);
+                        string interactStateNow = doverb.useinfo(check.TargetObject);
                         if (check.InteractStateBefore != "" && check.InteractStateBefore != "unobservable" && interactStateNow != "unobservable")
                         {
                             done = check.ArrivalOk && interactStateNow != check.InteractStateBefore;
-                            reason = "state " + check.InteractStateBefore + "->" + interactStateNow + " arrival=" + check.ArrivalOk;
+                            s = "state " + check.InteractStateBefore + "->" + interactStateNow + " arrival=" + check.ArrivalOk;
                         }
                         else
                         {
-                            done = check.ArrivalOk && waited >= 0.5f;
-                            reason = "interacted arrival=" + check.ArrivalOk + " stateUnverified before=" + check.InteractStateBefore + " now=" + interactStateNow;
+                            done = check.ArrivalOk && f2 >= 0.5f;
+                            s = "interacted arrival=" + check.ArrivalOk + " stateUnverified before=" + check.InteractStateBefore + " now=" + interactStateNow;
                         }
                         break;
                     case "threaten":
                         string threatenRel = player != null ? agent.relationships.GetRel(player) : "";
                         bool fleeing = agent.brain.Goals.Exists(g => g.goalCode == goalType.Flee);
                         done = agent.wantsToExit || fleeing;
-                        if (!done && threatenRel == "Hateful" && waited >= 0.5f) check.TerminalFailure = true;
-                        reason = "rel=" + threatenRel + " wantsToExit=" + agent.wantsToExit + " fleeGoal=" + fleeing + " terminalAngryStayed=" + check.TerminalFailure;
+                        if (!done && threatenRel == "Hateful" && f2 >= 0.5f) check.TerminalFailure = true;
+                        s = "rel=" + threatenRel + " wantsToExit=" + agent.wantsToExit + " fleeGoal=" + fleeing + " terminalAngryStayed=" + check.TerminalFailure;
                         break;
                     case "leavetown":
                         done = agent.wantsToExit;
-                        reason = "wantsToExit=" + agent.wantsToExit;
+                        s = "wantsToExit=" + agent.wantsToExit;
                         break;
                     case "release":
                         if (check.ReleaseTarget == null)
                         {
                             done = false;
                             check.TerminalFailure = true;
-                            reason = "release target unresolved";
+                            s = "release target unresolved";
                         }
                         else
                         {
                             done = check.ReleaseTarget.slaveOwners.Count == 0 && !check.ReleaseTarget.enslavedByPlayer && !check.ReleaseTarget.enslavedByPlayerLight;
-                            reason = "slaveOwners=" + check.ReleaseTarget.slaveOwners.Count + " enslavedByPlayer=" + check.ReleaseTarget.enslavedByPlayer + " enslavedByPlayerLight=" + check.ReleaseTarget.enslavedByPlayerLight;
+                            s = "slaveOwners=" + check.ReleaseTarget.slaveOwners.Count + " enslavedByPlayer=" + check.ReleaseTarget.enslavedByPlayer + " enslavedByPlayerLight=" + check.ReleaseTarget.enslavedByPlayerLight;
                         }
                         break;
                     case "trade":
@@ -3579,30 +3581,30 @@ namespace SorLlmNpc
                         bool tradeOk = tradeRecorded && TradeProposalOk.ContainsKey(agent.agentID) && TradeProposalOk[agent.agentID];
                         done = tradeOk;
                         if (tradeRecorded && !tradeOk) check.TerminalFailure = true;
-                        reason = tradeRecorded ? (tradeOk ? "pending trade created, awaiting player confirmation, nothing moved yet: " : "trade proposal failed: ") + (TradeProposalResults.ContainsKey(agent.agentID) ? TradeProposalResults[agent.agentID] : "") : "trade proposal not recorded yet";
+                        s = tradeRecorded ? (tradeOk ? "pending trade created, awaiting player confirmation, nothing moved yet: " : "trade proposal failed: ") + (TradeProposalResults.ContainsKey(agent.agentID) ? TradeProposalResults[agent.agentID] : "") : "trade proposal not recorded yet";
                         break;
                     case "receive":
-                        done = ReceiveEnabled && ReceiveAgentId == agent.agentID;
-                        reason = "receiveEnabled=" + ReceiveEnabled + " receiveAgent=" + ReceiveAgentId;
+                        done = rcvon && rcvid == agent.agentID;
+                        s = "receiveEnabled=" + rcvon + " receiveAgent=" + rcvid;
                         break;
                     case "follow":
                     case "follower":
                         done = agent.job == "Follow";
-                        reason = "job=" + agent.job;
+                        s = "job=" + agent.job;
                         break;
                     case "stopfollow":
                         done = agent.job != "Follow";
-                        reason = "job=" + agent.job;
+                        s = "job=" + agent.job;
                         break;
                     case "wait":
                         agent.tempDontMove = true;
                         done = agent.tempDontMove;
-                        reason = "tempDontMove=" + agent.tempDontMove;
+                        s = "tempDontMove=" + agent.tempDontMove;
                         break;
                     case "flee":
                         float dist = player != null ? Vector2.Distance(agent.tr.position, player.tr.position) : 0f;
                         done = HasGoal<GoalFlee>(agent) || dist > check.PlayerDistanceBefore + 2f;
-                        reason = "player dist=" + dist.ToString("0.0");
+                        s = "player dist=" + dist.ToString("0.0");
                         break;
                     case "attack":
                     case "hostile":
@@ -3612,33 +3614,33 @@ namespace SorLlmNpc
                         float victimDist = victim != null ? Vector2.Distance(agent.tr.position, victim.tr.position) : 999f;
                         if (agent.opponent != null && victim != null && agent.opponent != victim)
                         {
-                            LogHyper("EXECUTION", "attack opponent mismatch opponent=" + agent.opponent.agentName + "/" + agent.opponent.agentID + " victim=" + victim.agentName + "/" + victim.agentID + " clearing");
+                            logh("EXECUTION", "attack opponent mismatch opponent=" + agent.opponent.agentName + "/" + agent.opponent.agentID + " victim=" + victim.agentName + "/" + victim.agentID + " clearing");
                             agent.opponent = null;
                             agent.opponentID = -1;
                             opponentIsVictim = false;
                         }
-                        if (!victimHurt && victim != null && !victim.dead && waited - check.LastReassertAt >= 2f && !opponentIsVictim)
+                        if (!victimHurt && victim != null && !victim.dead && f2 - check.LastReassertAt >= 2f && !opponentIsVictim)
                         {
-                            check.LastReassertAt = waited;
+                            check.LastReassertAt = f2;
                             agent.agentActive = true;
                             agent.agentInteractions.Attack(agent, player, victim, true);
-                            LogHyper("EXECUTION", "attack re-asserted victim=" + victim.agentName + "/" + victim.agentID);
+                            logh("EXECUTION", "attack re-asserted victim=" + victim.agentName + "/" + victim.agentID);
                         }
-                        done = victimHurt || (opponentIsVictim && victimDist <= 1.6f && waited >= 3f);
-                        reason = "opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID : "none") + " victim=" + (victim != null ? victim.agentName + "/" + victim.agentID : "none") + " opponentIsVictim=" + opponentIsVictim + " victimHealth " + F(check.AttackVictimHealthBefore) + "->" + (victim != null ? F(victim.health) : "n/a") + " victimDead=" + (victim != null && victim.dead) + " dist=" + victimDist.ToString("0.0");
+                        done = victimHurt || (opponentIsVictim && victimDist <= 1.6f && f2 >= 3f);
+                        s = "opponent=" + (agent.opponent != null ? agent.opponent.agentName + "/" + agent.opponent.agentID : "none") + " victim=" + (victim != null ? victim.agentName + "/" + victim.agentID : "none") + " opponentIsVictim=" + opponentIsVictim + " victimHealth " + F(check.AttackVictimHealthBefore) + "->" + (victim != null ? F(victim.health) : "n/a") + " victimDead=" + (victim != null && victim.dead) + " dist=" + victimDist.ToString("0.0");
                         break;
                     case "invite":
                         string rel = player != null ? agent.relationships.GetRel(player) : "";
                         done = rel == "Friendly" || rel == "Loyal" || rel == "Aligned";
-                        reason = "rel=" + rel;
+                        s = "rel=" + rel;
                         break;
                     case "suicide":
                         done = agent.dead || agent.health <= 0f;
-                        reason = "health=" + agent.health;
+                        s = "health=" + agent.health;
                         break;
                     default:
                         done = true;
-                        reason = "state checked";
+                        s = "state checked";
                         break;
                 }
                 if (step.Verb == "grab" && !done && check.GrabItem != null && agent.defaultGoal != "GoGet")
@@ -3646,37 +3648,37 @@ namespace SorLlmNpc
                     agent.SetGoGettingTarget(check.GrabItem);
                     agent.SetDefaultGoal("GoGet");
                     agent.agentActive = true;
-                    LogHyper("EXECUTION", "grab goal re-asserted target=" + ItemState(check.GrabItem));
+                    logh("EXECUTION", "grab goal re-asserted target=" + iteminfo(check.GrabItem));
                 }
-                if (VerboseEnabled()) LogHyper("EXECUTION-POLL", "verb=" + step.Verb + " waited=" + F(waited) + "/" + timeout + " done=" + done + " reason=" + Esc(reason) + " pos=" + agent.tr.position + " job=" + Esc(agent.job) + " defaultGoal=" + Esc(agent.defaultGoal) + " health=" + F(agent.health) + " dead=" + agent.dead + " inventory{" + InventoryState(agent) + "} goals{" + GoalsState(agent) + "}");
+                if (verbon()) logh("EXECUTION-POLL", "verb=" + step.Verb + " waited=" + F(f2) + "/" + f1 + " done=" + done + " reason=" + Esc(s) + " pos=" + agent.tr.position + " job=" + Esc(agent.job) + " defaultGoal=" + Esc(agent.defaultGoal) + " health=" + F(agent.health) + " dead=" + agent.dead + " inventory{" + invinfo(agent) + "} goals{" + goalsinfo(agent) + "}");
                 if (done)
                 {
                     check.ExecutionOk = true;
-                    check.ExecutionReason = reason;
-                    LogHyper("EXECUTION", "ok verb=" + step.Verb + " waited=" + F(waited) + " reason=" + Esc(reason) + " npc=" + AgentState(agent));
+                    check.ExecutionReason = s;
+                    logh("EXECUTION", "ok verb=" + step.Verb + " waited=" + F(f2) + " reason=" + Esc(s) + " npc=" + npcstate(agent));
                     yield break;
                 }
                 if (check.TerminalFailure)
                 {
                     check.ExecutionOk = false;
-                    check.ExecutionReason = "terminal failure, no retry: " + reason;
-                    LogHyper("EXECUTION", "TERMINAL verb=" + step.Verb + " waited=" + F(waited) + " reason=" + Esc(check.ExecutionReason) + " npc=" + AgentState(agent));
+                    check.ExecutionReason = "terminal failure, no retry: " + s;
+                    logh("EXECUTION", "TERMINAL verb=" + step.Verb + " waited=" + F(f2) + " reason=" + Esc(check.ExecutionReason) + " npc=" + npcstate(agent));
                     yield break;
                 }
-                if (waited >= timeout)
+                if (f2 >= f1)
                 {
                     check.ExecutionOk = false;
-                    check.ExecutionReason = "timeout " + timeout + "s " + reason;
-                    LogHyper("EXECUTION", "TIMEOUT verb=" + step.Verb + " waited=" + F(waited) + " reason=" + Esc(check.ExecutionReason) + " npc=" + AgentState(agent));
-                    LogNearbySnapshot("EXECUTION-TIMEOUT-NEARBY", agent);
+                    check.ExecutionReason = "timeout " + f1 + "s " + s;
+                    logh("EXECUTION", "TIMEOUT verb=" + step.Verb + " waited=" + F(f2) + " reason=" + Esc(check.ExecutionReason) + " npc=" + npcstate(agent));
+                    lognear("EXECUTION-TIMEOUT-NEARBY", agent);
                     yield break;
                 }
-                waited += 0.25f;
+                f2 += 0.25f;
                 yield return new WaitForSeconds(0.25f);
             }
         }
 
-        private IEnumerator HeadBob()
+        private IEnumerator bobhead()
         {
             Agent player = GameController.gameController != null ? GameController.gameController.playerAgent : null;
             if (player == null) yield break;
@@ -3684,54 +3686,54 @@ namespace SorLlmNpc
             float t = 0f;
             while (t < 0.6f)
             {
-                if (ChatAgent == null) yield break;
+                if (chatnpc == null) yield break;
                 t += Time.deltaTime;
-                float offset = Mathf.Abs(Mathf.Sin(t * 18f)) * 0.06f;
-                player.tr.position = start + Vector3.up * offset;
+                float f1 = Mathf.Abs(Mathf.Sin(t * 18f)) * 0.06f;
+                player.tr.position = start + Vector3.up * f1;
                 yield return null;
             }
             player.tr.position = start;
         }
 
-        public void ShowNpcLine(Agent npc, string line)
+        public void saynpc(Agent npc, string line)
         {
             npc.Say(line);
         }
 
-        private void HandleParseFail()
+        private void badparse()
         {
-            LogHyper("PARSE-FAIL", "HandleParseFail sheetNull=" + (ChatSheet == null) + " sheet{" + SheetState(ChatSheet) + "} lastRawChars=" + (LastRaw != null ? LastRaw.Length : 0));
-            if (LastRaw != null) LogHyperBlock("PARSE-FAIL-RAW", "raw at drool", LastRaw);
-            if (ChatSheet == null)
+            logh("PARSE-FAIL", "HandleParseFail sheetNull=" + (chatsheet1 == null) + " sheet{" + npcinfo(chatsheet1) + "} lastRawChars=" + (lastraw1 != null ? lastraw1.Length : 0));
+            if (lastraw1 != null) loghb("PARSE-FAIL-RAW", "raw at drool", lastraw1);
+            if (chatsheet1 == null)
             {
                 return;
             }
-            ChatSheet.FailCount++;
-            if (ChatSheet.FailCount >= 3)
+            chatsheet1.FailCount++;
+            if (chatsheet1.FailCount >= 3)
             {
-                if (ChatAgent != null)
+                if (chatnpc != null)
                 {
-                    ShowNpcLine(ChatAgent, "They look at you, mouth agape. Drool falls.");
+                    saynpc(chatnpc, "They look at you, mouth agape. Drool falls.");
                 }
-                StatusLine = "They look at you, mouth agape. Drool falls.";
-                string drool = StatusLine;
-                CloseChat("parse fail drool");
-                Instance.LogInfo(drool);
+                statline = "They look at you, mouth agape. Drool falls.";
+                string s = statline;
+                chatbye("parse fail drool");
+                Instance.LogInfo(s);
             }
 
         }
 
-        public static void TrimHistory(Sheet sheet)
+        public static void trimhist(npc1 sheet)
         {
-            int before = sheet.History.Count;
+            int n = sheet.History.Count;
             while (sheet.History.Count > 30)
             {
                 sheet.History.RemoveAt(0);
             }
-            if (before != sheet.History.Count) LogHyper("HISTORY", "trimmed " + before + "->" + sheet.History.Count + " sheet=" + sheet.ClassName + "/" + sheet.Name);
+            if (n != sheet.History.Count) logh("HISTORY", "trimmed " + n + "->" + sheet.History.Count + " sheet=" + sheet.ClassName + "/" + sheet.Name);
         }
 
-        public static string RelTag(int rel)
+        public static string reltag(int rel)
         {
             if (rel <= -8) return "hostile";
             if (rel <= -3) return "annoyed";
@@ -3739,49 +3741,51 @@ namespace SorLlmNpc
             if (rel <= 7) return "friendly";
             if (rel <= 13) return "loyal";
             if (rel <= 17) return "aligned";
-            return "devoted";
+            string tmp26 = "devoted";
+            return tmp26;
         }
 
-        public static string MoralsTag(int morals)
+        public static string moraltag(int morals)
         {
             if (morals <= -7) return "evil";
             if (morals <= -3) return "bad";
             if (morals <= 2) return "neutral";
             if (morals <= 6) return "good";
-            return "saint";
+            string tmp27 = "saint";
+            return tmp27;
         }
 
-        public static void ApplyRel(Agent npc, Sheet sheet, int change)
+        public static void relfix(Agent npc, npc1 sheet, int change)
         {
-            int relBefore = sheet.Rel;
+            int n = sheet.Rel;
             sheet.Rel = Mathf.Clamp(sheet.Rel + change, -20, 20);
-            LogHyper("REL", "ApplyRel change=" + change + " rel " + relBefore + "->" + sheet.Rel + " tag=" + RelTag(sheet.Rel) + " npc=" + (npc != null ? npc.agentName + "/" + npc.agentID : "null"));
+            logh("REL", "ApplyRel change=" + change + " rel " + n + "->" + sheet.Rel + " tag=" + reltag(sheet.Rel) + " npc=" + (npc != null ? npc.agentName + "/" + npc.agentID : "null"));
             Agent player = GameController.gameController.playerAgent;
             if (player == null)
             {
                 return;
             }
-            string tag = RelTag(sheet.Rel);
-            string gameRel = "Neutral";
-            if (tag == "hostile") gameRel = "Hateful";
-            else if (tag == "annoyed") gameRel = "Annoyed";
-            else if (tag == "friendly") gameRel = "Friendly";
-            else if (tag == "loyal") gameRel = "Loyal";
-            else if (tag == "aligned" || tag == "devoted") gameRel = "Aligned";
+            string tag = reltag(sheet.Rel);
+            string s = "Neutral";
+            if (tag == "hostile") s = "Hateful";
+            else if (tag == "annoyed") s = "Annoyed";
+            else if (tag == "friendly") s = "Friendly";
+            else if (tag == "loyal") s = "Loyal";
+            else if (tag == "aligned" || tag == "devoted") s = "Aligned";
             try
             {
-                npc.relationships.SetRel(player, gameRel);
+                npc.relationships.SetRel(player, s);
             }
             catch (Exception ex)
             {
                 Instance.LogWarning("SetRel failed: " + ex.Message);
-                LogError("REL", ex, "SetRel gameRel=" + gameRel);
+                LogError("REL", ex, "SetRel gameRel=" + s);
             }
         }
 
         public static void SetHostile(Agent npc)
         {
-            LogHyper("HOSTILE", "SetHostile begin npc=" + AgentState(npc));
+            logh("HOSTILE", "SetHostile begin npc=" + npcstate(npc));
             Agent player = GameController.gameController.playerAgent;
             if (player == null)
             {
@@ -3802,49 +3806,49 @@ namespace SorLlmNpc
     }
 
     [HarmonyPatch(typeof(AgentInteractions), "DetermineButtons")]
-    public static class DetermineButtonsPatch
+    public static class btnpatch
     {
-        private static string lastLogKey = "";
-        private static float lastLogTime = -100f;
+        private static string lastlogk = "";
+        private static float lastlogt = -100f;
 
-        private static void LogOnce(string key, string message)
+        private static void log1(string key, string message)
         {
-            if (key == lastLogKey && Time.time - lastLogTime < 5f) return;
-            lastLogKey = key;
-            lastLogTime = Time.time;
-            Plugin.LogHyper("BUTTONS", message);
+            if (key == lastlogk && Time.time - lastlogt < 5f) return;
+            lastlogk = key;
+            lastlogt = Time.time;
+            modmain.logh("BUTTONS", message);
         }
 
         public static void Postfix(Agent agent, Agent interactingAgent, List<string> buttons1, List<string> buttonsExtra1, List<int> buttonPrices1)
         {
             if (agent == null || interactingAgent == null)
             {
-                LogOnce("null", "DetermineButtons null agent=" + (agent == null) + " interactingNull=" + (interactingAgent == null));
+                log1("null", "DetermineButtons null agent=" + (agent == null) + " interactingNull=" + (interactingAgent == null));
                 return;
             }
             if (agent.isPlayer != 0 || agent.dead)
             {
-                LogOnce("skip" + agent.agentID, "DetermineButtons skip isPlayer=" + agent.isPlayer + " dead=" + agent.dead + " agent=" + Plugin.AgentState(agent));
+                log1("skip" + agent.agentID, "DetermineButtons skip isPlayer=" + agent.isPlayer + " dead=" + agent.dead + " agent=" + modmain.npcstate(agent));
                 return;
             }
-            Plugin.PendingTrade pendingTrade = Plugin.GetValidPendingTrade(agent, interactingAgent);
+            modmain.tradebox pendingTrade = modmain.gettrade2(agent, interactingAgent);
             if (pendingTrade != null && !buttons1.Contains("SorConfirmTrade"))
             {
                 buttons1.Insert(0, "SorConfirmTrade");
-                buttonsExtra1.Insert(0, " " + Plugin.TradeItemLabel(pendingTrade.Item));
+                buttonsExtra1.Insert(0, " " + modmain.trdlbl(pendingTrade.Item));
                 buttonPrices1.Insert(0, pendingTrade.Amount);
-                Plugin.LogHyper("TRADE-PENDING", "confirm button injected item=" + Plugin.Esc(pendingTrade.ItemName) + " amount=" + pendingTrade.Amount + " npc=" + agent.agentName + "/" + agent.agentID);
+                modmain.logh("TRADE-PENDING", "confirm button injected item=" + modmain.Esc(pendingTrade.ItemName) + " amount=" + pendingTrade.Amount + " npc=" + agent.agentName + "/" + agent.agentID);
             }
-            if (Plugin.Provider.Value.ToLowerInvariant() != "openrouter" && !Plugin.OllamaReachable)
+            if (modmain.Provider.Value.ToLowerInvariant() != "openrouter" && !modmain.aiup)
             {
-                LogOnce("gate" + agent.agentID, "DetermineButtons Chat hidden provider=" + Plugin.Provider.Value + " ollamaReachable=" + Plugin.OllamaReachable + " agent=" + Plugin.AgentState(agent) + " buttonsBefore=[" + string.Join(", ", buttons1.ToArray()) + "]");
+                log1("gate" + agent.agentID, "DetermineButtons Chat hidden provider=" + modmain.Provider.Value + " ollamaReachable=" + modmain.aiup + " agent=" + modmain.npcstate(agent) + " buttonsBefore=[" + string.Join(", ", buttons1.ToArray()) + "]");
                 return;
             }
             List<string> buttonsBefore = new List<string>(buttons1);
-            Sheet sheet = Plugin.GetOrCreateSheet(agent);
+            npc1 sheet = modmain.getsheet1(agent);
             string symbol = sheet.Gender == "female" ? "\u2640" : "\u2642";
             agent.agentRealName = sheet.History.Count > 0 ? sheet.ClassName + " (" + sheet.Name + " " + symbol + ")" : sheet.ClassName + " (" + symbol + ")";
-            if (Plugin.ReceiveEnabled && Plugin.ReceiveAgentId == agent.agentID && !buttons1.Contains("GiveItem"))
+            if (modmain.rcvon && modmain.rcvid == agent.agentID && !buttons1.Contains("GiveItem"))
             {
                 buttons1.Add("GiveItem");
                 buttonsExtra1.Add("");
@@ -3857,15 +3861,15 @@ namespace SorLlmNpc
             {
                 foreach (string bribeKey in new string[] { "Bribe", "BribeCops", "PayCops1", "PayCops2", "BribeDeportation", "ElectionBribe" })
                 {
-                    if (Plugin.PriceOverrides.Remove(agent.agentID + "|" + bribeKey)) Plugin.LogHyper("HAGGLE", "cleared stale " + bribeKey + " override, already " + bribeRel + " seller=" + agent.agentName + "/" + agent.agentID);
+                    if (modmain.PriceOverrides.Remove(agent.agentID + "|" + bribeKey)) modmain.logh("HAGGLE", "cleared stale " + bribeKey + " override, already " + bribeRel + " seller=" + agent.agentName + "/" + agent.agentID);
                 }
             }
-            if (!bribeAlreadyFriendly && Plugin.PriceOverrides.TryGetValue(agent.agentID + "|Bribe", out bribeOverride) && !buttons1.Contains("Bribe") && !buttons1.Contains("PayEntranceFee"))
+            if (!bribeAlreadyFriendly && modmain.PriceOverrides.TryGetValue(agent.agentID + "|Bribe", out bribeOverride) && !buttons1.Contains("Bribe") && !buttons1.Contains("PayEntranceFee"))
             {
                 buttons1.Add("Bribe");
                 buttonsExtra1.Add("");
                 buttonPrices1.Add(bribeOverride);
-                Plugin.LogHyper("HAGGLE", "injected Bribe button price=" + bribeOverride + " seller=" + agent.agentName + "/" + agent.agentID);
+                modmain.logh("HAGGLE", "injected Bribe button price=" + bribeOverride + " seller=" + agent.agentName + "/" + agent.agentID);
             }
             if (!buttons1.Contains("Chat"))
             {
@@ -3873,46 +3877,51 @@ namespace SorLlmNpc
                 buttonsExtra1.Insert(0, "");
                 buttonPrices1.Insert(0, 0);
             }
-            LogOnce("ok" + agent.agentID + string.Join(",", buttons1.ToArray()) + Plugin.ReceiveEnabled, "DetermineButtons agent=" + Plugin.AgentState(agent) + " interacting=" + Plugin.AgentState(interactingAgent) + " buttonsBefore=[" + string.Join(", ", buttonsBefore.ToArray()) + "] buttonsAfter=[" + string.Join(", ", buttons1.ToArray()) + "] extraCount=" + buttonsExtra1.Count + " priceCount=" + buttonPrices1.Count + " receiveEnabled=" + Plugin.ReceiveEnabled + " sheet{" + Plugin.SheetState(sheet) + "}");
+            log1("ok" + agent.agentID + string.Join(",", buttons1.ToArray()) + modmain.rcvon, "DetermineButtons agent=" + modmain.npcstate(agent) + " interacting=" + modmain.npcstate(interactingAgent) + " buttonsBefore=[" + string.Join(", ", buttonsBefore.ToArray()) + "] buttonsAfter=[" + string.Join(", ", buttons1.ToArray()) + "] extraCount=" + buttonsExtra1.Count + " priceCount=" + buttonPrices1.Count + " receiveEnabled=" + modmain.rcvon + " sheet{" + modmain.npcinfo(sheet) + "}");
         }
     }
 
     [HarmonyPatch(typeof(AgentInteractions), "PressedButton")]
-    public static class PressedButtonPatch
+    public static class btnclick2
     {
         public static bool Prefix(Agent agent, Agent interactingAgent, string buttonText)
         {
-            Plugin.LogHyper("BUTTONS", "PressedButton button=" + Plugin.Esc(buttonText) + " chatOpen=" + (Plugin.Instance != null && Plugin.Instance.ChatAgent != null) + " agent=" + Plugin.AgentState(agent) + " interacting=" + Plugin.AgentState(interactingAgent));
+            modmain.logh("BUTTONS", "PressedButton button=" + modmain.Esc(buttonText) + " chatOpen=" + (modmain.Instance != null && modmain.Instance.chatnpc != null) + " agent=" + modmain.npcstate(agent) + " interacting=" + modmain.npcstate(interactingAgent));
             if (buttonText == "SorConfirmTrade")
             {
                 if (interactingAgent == null || interactingAgent.isPlayer == 0) return false;
-                if (Plugin.Instance != null && Plugin.Instance.ChatAgent != null) Plugin.Instance.CloseChat("confirm trade pressed");
-                Plugin.ConfirmPendingTrade(agent, interactingAgent);
-                try { agent.StopInteraction(); } catch (Exception ex) { Plugin.LogError("TRADE", ex, "StopInteraction after confirm"); }
-                return false;
+                if (modmain.Instance != null && modmain.Instance.chatnpc != null) modmain.Instance.chatbye("confirm trade pressed");
+                modmain.tradeok(agent, interactingAgent);
+                try { agent.StopInteraction(); } catch (Exception ex) { modmain.LogError("TRADE", ex, "StopInteraction after confirm"); }
+                bool tmp28 = false;
+                return tmp28;
             }
-            if (Plugin.Instance != null && Plugin.Instance.ChatAgent != null)
+            if (modmain.Instance != null && modmain.Instance.chatnpc != null)
             {
                 if (buttonText == "GiveItem")
                 {
-                    Plugin.LogHyper("BUTTONS", "GiveItem pressed with chat open, closing chat and allowing");
-                    Plugin.Instance.CloseChat("GiveItem pressed");
-                    return true;
+                    modmain.logh("BUTTONS", "GiveItem pressed with chat open, closing chat and allowing");
+                    modmain.Instance.chatbye("GiveItem pressed");
+                    bool tmp29 = true;
+                    return tmp29;
                 }
-                Plugin.LogHyper("BUTTONS", "PressedButton blocked, chat already open");
-                return false;
+                modmain.logh("BUTTONS", "PressedButton blocked, chat already open");
+                bool tmp30 = false;
+                return tmp30;
             }
             if (buttonText != "Chat")
             {
-                return true;
+                bool tmp31 = true;
+                return tmp31;
             }
             try
             {
                 agent.StopInteraction();
             }
-            catch (Exception ex) { Plugin.LogError("BUTTONS", ex, "StopInteraction before OpenChat"); }
-            Plugin.Instance.OpenChat(agent);
-            return false;
+            catch (Exception ex) { modmain.LogError("BUTTONS", ex, "StopInteraction before OpenChat"); }
+            modmain.Instance.chatopen(agent);
+            bool tmp32 = false;
+            return tmp32;
         }
 
         public static void Postfix(Agent agent, Agent interactingAgent, string buttonText)
@@ -3924,17 +3933,17 @@ namespace SorLlmNpc
                 if (rel != "Friendly" && rel != "Aligned" && rel != "Loyal" && rel != "Submissive") return;
                 foreach (string bribeKey in new string[] { "Bribe", "BribeCops", "PayCops1", "PayCops2", "BribeDeportation", "ElectionBribe" })
                 {
-                    if (Plugin.PriceOverrides.Remove(agent.agentID + "|" + bribeKey))
-                        Plugin.LogHyper("HAGGLE", "cleared " + bribeKey + " override after successful bribe rel=" + rel + " seller=" + agent.agentName + "/" + agent.agentID);
+                    if (modmain.PriceOverrides.Remove(agent.agentID + "|" + bribeKey))
+                        modmain.logh("HAGGLE", "cleared " + bribeKey + " override after successful bribe rel=" + rel + " seller=" + agent.agentName + "/" + agent.agentID);
                 }
             }
-            catch (Exception ex) { Plugin.LogError("BUTTONS", ex, "PressedButton postfix bribe clear"); }
+            catch (Exception ex) { modmain.LogError("BUTTONS", ex, "PressedButton postfix bribe clear"); }
         }
     }
 
 
     [HarmonyPatch(typeof(WorldSpaceGUI), "ShowObjectButtons")]
-    public static class ShowObjectButtonsPatch
+    public static class worldbtn
     {
         public static void Postfix(WorldSpaceGUI __instance, GameObject go, List<string> buttons, List<string> buttonsExtra, List<int> buttonPrices)
         {
@@ -3945,80 +3954,82 @@ namespace SorLlmNpc
                 if (index < 0) return;
                 Agent npc = go.GetComponent<Agent>();
                 if (npc == null) return;
-                Plugin.PendingTrade trade;
-                if (!Plugin.PendingTrades.TryGetValue(npc.agentID, out trade) || trade.Npc != npc) return;
+                modmain.tradebox trade;
+                if (!modmain.PendingTrades.TryGetValue(npc.agentID, out trade) || trade.Npc != npc) return;
                 Transform holder = __instance.objectButtons.transform.GetChild(0);
                 if (index >= holder.childCount) return;
                 Transform textHolder = holder.GetChild(index).Find("Text");
                 UnityEngine.UI.Text label = textHolder != null ? textHolder.GetComponent<UnityEngine.UI.Text>() : null;
-                Plugin.DisplayedTradeIds[npc.agentID] = trade.TradeId;
-                if (label != null) label.text = "Confirm Trade: " + Plugin.TradeItemLabel(trade.Item) + " - $" + trade.Amount;
+                modmain.DisplayedTradeIds[npc.agentID] = trade.TradeId;
+                if (label != null) label.text = "Confirm Trade: " + modmain.trdlbl(trade.Item) + " - $" + trade.Amount;
             }
-            catch (Exception ex) { Plugin.LogError("TRADE", ex, "ShowObjectButtons label rewrite"); }
+            catch (Exception ex) { modmain.LogError("TRADE", ex, "ShowObjectButtons label rewrite"); }
         }
     }
 
     [HarmonyPatch(typeof(InteractionHelper), "UpdateInteractionHelper")]
-    public static class InteractionHelperPatch
+    public static class helperstop
     {
-        private static bool lastBlocked;
+        private static bool lastblk;
 
         public static bool Prefix()
         {
-            bool blocked = Plugin.Instance != null && Plugin.Instance.ChatAgent != null;
-            if (blocked != lastBlocked) { lastBlocked = blocked; Plugin.LogHyper("PATCH", "InteractionHelper blocked=" + blocked); }
+            bool blocked = modmain.Instance != null && modmain.Instance.chatnpc != null;
+            if (blocked != lastblk) { lastblk = blocked; modmain.logh("PATCH", "InteractionHelper blocked=" + blocked); }
             return !blocked;
         }
     }
 
     [HarmonyPatch(typeof(PlayerControl), "Update")]
-    public static class PlayerControlUpdatePatch
+    public static class plrupd
     {
-        private static bool lastBlocked;
+        private static bool lastblk;
 
         public static bool Prefix()
         {
-            bool blocked = Plugin.Instance != null && Plugin.Instance.ChatAgent != null;
-            if (blocked != lastBlocked) { lastBlocked = blocked; Plugin.LogHyper("PATCH", "PlayerControl.Update blocked=" + blocked); }
+            bool blocked = modmain.Instance != null && modmain.Instance.chatnpc != null;
+            if (blocked != lastblk) { lastblk = blocked; modmain.logh("PATCH", "PlayerControl.Update blocked=" + blocked); }
             return !blocked;
         }
     }
 
     [HarmonyPatch(typeof(PlayerControl), "FixedUpdate")]
-    public static class PlayerControlFixedUpdatePatch
+    public static class plrfixed
     {
-        private static bool lastBlocked;
+        private static bool lastblk;
 
         public static bool Prefix()
         {
-            bool blocked = Plugin.Instance != null && Plugin.Instance.ChatAgent != null;
-            if (blocked != lastBlocked) { lastBlocked = blocked; Plugin.LogHyper("PATCH", "PlayerControl.FixedUpdate blocked=" + blocked); }
+            bool blocked = modmain.Instance != null && modmain.Instance.chatnpc != null;
+            if (blocked != lastblk) { lastblk = blocked; modmain.logh("PATCH", "PlayerControl.FixedUpdate blocked=" + blocked); }
             return !blocked;
         }
     }
 
     [HarmonyPatch(typeof(Melee), "Attack", new Type[] { typeof(bool) })]
-    public static class MeleeAttackPatch
+    public static class meleestopfix2
     {
         public static bool Prefix(Melee __instance)
         {
-            if (Plugin.Instance != null && Plugin.Instance.ChatAgent != null && __instance != null && __instance.agent != null && __instance.agent.isPlayer != 0)
+            if (modmain.Instance != null && modmain.Instance.chatnpc != null && __instance != null && __instance.agent != null && __instance.agent.isPlayer != 0)
             {
-                return false;
+                bool tmp33 = false;
+                return tmp33;
             }
-            bool allowed = Time.time > Plugin.SuppressAttackUntil;
-            if (!allowed) Plugin.LogHyper("PATCH", "Melee.Attack blocked suppressUntil=" + Plugin.F(Plugin.SuppressAttackUntil) + " now=" + Plugin.F(Time.time));
-            return allowed;
+            bool allowed = Time.time > modmain.noattkt;
+            if (!allowed) modmain.logh("PATCH", "Melee.Attack blocked suppressUntil=" + modmain.F(modmain.noattkt) + " now=" + modmain.F(Time.time));
+            var tmp34 = allowed;
+            return tmp34;
         }
     }
 
     [HarmonyPatch(typeof(InvItem), "CanSplitStack")]
-    public static class CanSplitStackPatch
+    public static class splitfix
     {
         public static void Postfix(InvItem __instance, ref bool __result)
         {
             if (__result) return;
-            if (Plugin.AmountDropping == null || !Plugin.AmountDropping.Value) return;
+            if (modmain.dropqol == null || !modmain.dropqol.Value) return;
             if (__instance == null) return;
             if (__instance.stackable && !__instance.hasCharges && __instance.rechargeAmount == 0 && __instance.invItemCount > 1 && !__instance.isWeapon && __instance.weaponCode == weaponType.None && !__instance.isArmor && !__instance.isArmorHead && string.IsNullOrEmpty(__instance.armorDepletionType))
             {
@@ -4027,14 +4038,14 @@ namespace SorLlmNpc
         }
     }
 
-    public static class AmountDropHelper
+    public static class pleasework
     {
-        public static bool IsPlainStack(InvItem item)
+        public static bool plainstk(InvItem item)
         {
             return item != null && item.invItemName != null && item.stackable && !item.hasCharges && item.rechargeAmount == 0 && !item.isWeapon && item.weaponCode == weaponType.None && !item.isArmor && !item.isArmorHead && string.IsNullOrEmpty(item.armorDepletionType);
         }
 
-        public static InvItem SlotItem(InvSlot slot)
+        public static InvItem slottop(InvSlot slot)
         {
             if (slot == null || slot.agent == null || slot.database == null) return null;
             if (slot.slotType != "Player" && slot.slotType != "Toolbar") return null;
@@ -4043,80 +4054,86 @@ namespace SorLlmNpc
             if (slot.mainGUI != null && slot.mainGUI.targetItem != null) return null;
             if (slot.curItemList == null || slot.slotNumber < 0 || slot.slotNumber >= slot.curItemList.Count) return null;
             InvItem item = slot.curItemList[slot.slotNumber];
-            if (!IsPlainStack(item) || item.invItemCount < 1 || item.CantDrop(slot.agent)) return null;
-            return item;
+            if (!plainstk(item) || item.invItemCount < 1 || item.CantDrop(slot.agent)) return null;
+            var tmp35 = item;
+            return tmp35;
         }
 
-        public static bool DropFromSlot(InvSlot slot, int amount, string how)
+        public static bool dropit(InvSlot slot, int amount, string how)
         {
-            InvItem item = SlotItem(slot);
+            InvItem item = slottop(slot);
             if (item == null) return false;
-            int before = item.invItemCount;
-            int drop = Mathf.Clamp(amount, 1, before);
+            int n = item.invItemCount;
+            int drop = Mathf.Clamp(amount, 1, n);
             slot.database.DropItemAmount(item, drop);
             if (slot.invInterface != null)
             {
                 slot.invInterface.HideTooltip();
                 slot.invInterface.HideCursorText();
             }
-            Plugin.LogHyper("QOL", how + " item=" + Plugin.Esc(item.invItemName) + " dropped=" + drop + " countBefore=" + before + " countAfter=" + item.invItemCount + " slotType=" + slot.slotType + " slot=" + slot.slotNumber);
-            return true;
+            modmain.logh("QOL", how + " item=" + modmain.Esc(item.invItemName) + " dropped=" + drop + " countBefore=" + n + " countAfter=" + item.invItemCount + " slotType=" + slot.slotType + " slot=" + slot.slotNumber);
+            bool tmp36 = true;
+            return tmp36;
         }
     }
 
     [HarmonyPatch(typeof(InvSlot), "ClickInvBox", new Type[] { typeof(PointerEventData), typeof(bool) })]
-    public static class AltClickDropHalfPatch
+    public static class altdrop2
     {
         public static bool Prefix(InvSlot __instance, PointerEventData data, bool rightClicked)
         {
             try
             {
-                if (Plugin.AmountDropping == null || !Plugin.AmountDropping.Value) return true;
+                if (modmain.dropqol == null || !modmain.dropqol.Value) return true;
                 if (rightClicked) return true;
                 if (!Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt)) return true;
-                InvItem item = AmountDropHelper.SlotItem(__instance);
+                InvItem item = pleasework.slottop(__instance);
                 if (item == null || item.invItemCount < 2) return true;
-                return !AmountDropHelper.DropFromSlot(__instance, item.invItemCount / 2, "alt-click drop half");
+                return !pleasework.dropit(__instance, item.invItemCount / 2, "alt-click drop half");
             }
             catch (Exception ex)
             {
-                Plugin.LogError("QOL", ex, "alt-click drop half");
-                return true;
+                modmain.LogError("QOL", ex, "alt-click drop half");
+                bool tmp37 = true;
+                return tmp37;
             }
         }
     }
 
     [HarmonyPatch(typeof(InvSlot), "rightClickSlot")]
-    public static class ShiftRightClickDropOnePatch
+    public static class shiftdrop
     {
         public static bool Prefix(InvSlot __instance, ref bool __result)
         {
             try
             {
-                if (Plugin.AmountDropping == null || !Plugin.AmountDropping.Value) return true;
+                if (modmain.dropqol == null || !modmain.dropqol.Value) return true;
                 if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift)) return true;
                 if (!Input.GetMouseButtonDown(1)) return true;
                 if (__instance == null || !__instance.overSlot) return true;
-                if (AmountDropHelper.DropFromSlot(__instance, 1, "shift-right-click drop 1"))
+                if (pleasework.dropit(__instance, 1, "shift-right-click drop 1"))
                 {
                     __result = true;
-                    return false;
+                    bool tmp38 = false;
+                    return tmp38;
                 }
-                return true;
+                bool tmp39 = true;
+                return tmp39;
             }
             catch (Exception ex)
             {
-                Plugin.LogError("QOL", ex, "shift-right-click drop one");
-                return true;
+                modmain.LogError("QOL", ex, "shift-right-click drop one");
+                bool tmp40 = true;
+                return tmp40;
             }
         }
     }
 
     [HarmonyPatch(typeof(PlayfieldObject), "determineMoneyCost", new Type[] { typeof(int), typeof(string) })]
-    public static class DiscountPricePatch
+    public static class discprice
     {
-        private static string lastDiscountLogKey = "";
-        private static string lastHaggleLogKey = "";
+        private static string lastdisclog = "";
+        private static string lasthaglog = "";
         public static void Postfix(PlayfieldObject __instance, int moneyAmt, string transactionType, ref int __result)
         {
             try
@@ -4125,39 +4142,39 @@ namespace SorLlmNpc
                 Agent seller = __instance.playfieldObjectAgent;
                 if (__instance.interactingAgent != null && __instance.interactingAgent.isPlayer == 0) return;
                 int overridePrice = 0;
-                if (Plugin.PriceOverrides.TryGetValue(seller.agentID + "|" + transactionType, out overridePrice))
+                if (modmain.PriceOverrides.TryGetValue(seller.agentID + "|" + transactionType, out overridePrice))
                 {
                     int beforeOverride = __result;
                     __result = Mathf.Clamp(overridePrice, 0, 9999);
                     string haggleKey = seller.agentID + "|" + transactionType + ":" + beforeOverride + "->" + __result;
-                    if (haggleKey != lastHaggleLogKey)
+                    if (haggleKey != lasthaglog)
                     {
-                        lastHaggleLogKey = haggleKey;
-                        Plugin.LogHyper("HAGGLE", "price override transaction=" + transactionType + " price " + beforeOverride + "->" + __result + " seller=" + seller.agentName + "/" + seller.agentID);
+                        lasthaglog = haggleKey;
+                        modmain.logh("HAGGLE", "price override transaction=" + transactionType + " price " + beforeOverride + "->" + __result + " seller=" + seller.agentName + "/" + seller.agentID);
                     }
                     return;
                 }
                 if (__result <= 0 || __result == 6666 || __result == 6789) return;
                 if (transactionType == "AgentItemSale" || transactionType == "ArtOfTheDealSale") return;
-                int percent = Plugin.DiscountPercentFor(seller, "tx:" + transactionType);
+                int percent = modmain.discget(seller, "tx:" + transactionType);
                 if (percent <= 0) return;
                 int before = __result;
                 __result = Mathf.Max(1, Mathf.RoundToInt(__result * (100 - percent) / 100f));
                 string discountKey = seller.agentID + "|tx:" + transactionType + ":" + before + "->" + __result;
-                if (discountKey != lastDiscountLogKey)
+                if (discountKey != lastdisclog)
                 {
-                    lastDiscountLogKey = discountKey;
-                    Plugin.LogHyper("DISCOUNT", "price target=transaction:" + transactionType + " " + before + "->" + __result + " percent=" + percent + " seller=" + seller.agentName + "/" + seller.agentID);
+                    lastdisclog = discountKey;
+                    modmain.logh("DISCOUNT", "price target=transaction:" + transactionType + " " + before + "->" + __result + " percent=" + percent + " seller=" + seller.agentName + "/" + seller.agentID);
                 }
             }
-            catch (Exception ex) { Plugin.LogError("DISCOUNT", ex, "determineMoneyCost postfix"); }
+            catch (Exception ex) { modmain.LogError("DISCOUNT", ex, "determineMoneyCost postfix"); }
         }
     }
 
     [HarmonyPatch(typeof(PlayfieldObject), "determineMoneyCost", new Type[] { typeof(InvItem), typeof(int), typeof(string) })]
-    public static class DiscountItemPricePatch
+    public static class discitem
     {
-        private static string lastItemDiscountLogKey = "";
+        private static string lastitemdisc = "";
         public static void Postfix(PlayfieldObject __instance, InvItem myItem, int moneyAmt, string transactionType, ref int __result)
         {
             try
@@ -4167,30 +4184,30 @@ namespace SorLlmNpc
                 if (__instance.interactingAgent != null && __instance.interactingAgent.isPlayer == 0) return;
                 if (__result <= 0 || __result == 6666 || __result == 6789) return;
                 Agent seller = __instance.playfieldObjectAgent;
-                int percent = Plugin.DiscountPercentFor(seller, "item:" + Plugin.NormalizeDiscountTarget(myItem.invItemName));
+                int percent = modmain.discget(seller, "item:" + modmain.discnorm(myItem.invItemName));
                 if (percent <= 0) return;
                 int before = __result;
                 __result = Mathf.Max(1, Mathf.RoundToInt(__result * (100 - percent) / 100f));
                 string discountKey = seller.agentID + "|item:" + myItem.invItemName + "|" + transactionType + ":" + before + "->" + __result;
-                if (discountKey != lastItemDiscountLogKey)
+                if (discountKey != lastitemdisc)
                 {
-                    lastItemDiscountLogKey = discountKey;
-                    Plugin.LogHyper("DISCOUNT", "price target=item:" + myItem.invItemName + " transaction=" + transactionType + " " + before + "->" + __result + " percent=" + percent + " seller=" + seller.agentName + "/" + seller.agentID);
+                    lastitemdisc = discountKey;
+                    modmain.logh("DISCOUNT", "price target=item:" + myItem.invItemName + " transaction=" + transactionType + " " + before + "->" + __result + " percent=" + percent + " seller=" + seller.agentName + "/" + seller.agentID);
                 }
             }
-            catch (Exception ex) { Plugin.LogError("DISCOUNT", ex, "determineMoneyCost item postfix"); }
+            catch (Exception ex) { modmain.LogError("DISCOUNT", ex, "determineMoneyCost item postfix"); }
         }
     }
 
     [HarmonyPatch(typeof(AgentInteractions), "UseItemOnObject")]
-    public static class ReceiveGiveItemPatch
+    public static class giveitemfix
     {
         public static bool Prefix(Agent agent, Agent interactingAgent, InvItem item, int slotNum, string combineType, string useOnType, ref bool __result)
         {
             try
             {
                 if (useOnType != "GiveItem") return true;
-                if (!Plugin.ReceiveEnabled || agent == null || Plugin.ReceiveAgentId != agent.agentID) return true;
+                if (!modmain.rcvon || agent == null || modmain.rcvid != agent.agentID) return true;
                 if (item == null || item.invItemName == null || item.invItemName == "" || item.questItem) { __result = false; return false; }
                 if (interactingAgent != null && item.CantDrop(interactingAgent)) { __result = false; return false; }
                 if (combineType == "Combine")
@@ -4199,22 +4216,24 @@ namespace SorLlmNpc
                     if (!agent.inventory.hasEmptySlotForItem(item))
                     {
                         agent.inventory.PlayerFullResponse(agent);
-                        Plugin.LogHyper("RECEIVE", "transfer blocked, npc inventory full item=" + Plugin.Esc(item.invItemName) + " npc=" + agent.agentName + "/" + agent.agentID);
+                        modmain.logh("RECEIVE", "transfer blocked, npc inventory full item=" + modmain.Esc(item.invItemName) + " npc=" + agent.agentName + "/" + agent.agentID);
                         __result = true;
-                        return false;
+                        bool tmp41 = false;
+                        return tmp41;
                     }
                     string givenName = item.invItemName;
                     bool stackableTransfer = item.itemType != "WeaponProjectile" && item.itemType != "WeaponMelee" && !item.isArmor && !item.isArmorHead && !item.hasCharges && (item.stackable || item.stackableContents) && item.invItemName != "Cocktail";
                     int givenCount = item.invItemCount;
                     if (stackableTransfer)
                     {
-                        int qty = Plugin.ReceiveAmount > 0 ? Math.Min(Plugin.ReceiveAmount, item.invItemCount) : item.invItemCount;
+                        int qty = modmain.rcvamt > 0 ? Math.Min(modmain.rcvamt, item.invItemCount) : item.invItemCount;
                         InvItem added = agent.inventory.AddItem(item.invItemName, qty, item.contents, item.chunks, item.sectors, -1, true, false, 0, item.itemNetID, false, "", false, 0, false, item.specificChunk, item.specificSector, -1, 0, 0, false);
                         if (added == null)
                         {
-                            Plugin.LogHyper("RECEIVE", "transfer blocked, AddItem returned null item=" + Plugin.Esc(givenName) + " qty=" + qty + " npc=" + agent.agentName + "/" + agent.agentID);
+                            modmain.logh("RECEIVE", "transfer blocked, AddItem returned null item=" + modmain.Esc(givenName) + " qty=" + qty + " npc=" + agent.agentName + "/" + agent.agentID);
                             __result = true;
-                            return false;
+                            bool tmp42 = false;
+                            return tmp42;
                         }
                         added.autoSortToolbarSlot = -1;
                         item.database.SubtractFromItemCount(item, qty);
@@ -4225,28 +4244,30 @@ namespace SorLlmNpc
                     {
                         item.database.GiveItem(item, agent);
                     }
-                    Plugin.ReceiveEnabled = false;
-                    Plugin.ReceiveAgentId = -1;
-                    Plugin.ReceiveAmount = 0;
+                    modmain.rcvon = false;
+                    modmain.rcvid = -1;
+                    modmain.rcvamt = 0;
                     if (givenName == "Money") agent.inventory.MoneyCheck();
-                    Plugin.LogHyper("RECEIVE", "transfer done item=" + Plugin.Esc(givenName) + " x" + givenCount + " npc=" + agent.agentName + "/" + agent.agentID + " npcInv{" + Plugin.InventoryState(agent) + "}");
-                    try { Sheet receiveSheet = Plugin.GetOrCreateSheet(agent); receiveSheet.History.Add("[player gave you " + givenName + " x" + givenCount + "]"); Plugin.TrimHistory(receiveSheet); Plugin.SaveSheets(); } catch (Exception histEx) { Plugin.LogError("RECEIVE", histEx, "history append"); }
+                    modmain.logh("RECEIVE", "transfer done item=" + modmain.Esc(givenName) + " x" + givenCount + " npc=" + agent.agentName + "/" + agent.agentID + " npcInv{" + modmain.invinfo(agent) + "}");
+                    try { npc1 receiveSheet = modmain.getsheet1(agent); receiveSheet.History.Add("[player gave you " + givenName + " x" + givenCount + "]"); modmain.trimhist(receiveSheet); modmain.savenpcs(); } catch (Exception histEx) { modmain.LogError("RECEIVE", histEx, "history append"); }
                     if (agent.interactingAgent != null) agent.StopInteraction();
                 }
                 __result = true;
-                return false;
+                bool tmp43 = false;
+                return tmp43;
             }
             catch (Exception ex)
             {
-                Plugin.LogError("RECEIVE", ex, "UseItemOnObject GiveItem bypass");
-                return true;
+                modmain.LogError("RECEIVE", ex, "UseItemOnObject GiveItem bypass");
+                bool tmp44 = true;
+                return tmp44;
             }
         }
     }
 
-    public static class Personality
+    public static class fuck
     {
-        private static readonly string[] AllTraits = {
+        private static readonly string[] traitsall = {
             "trusting","paranoid","gullible","flirty","lonely","arrogant","humble","gossip","mamas boy",
             "short fuse","stubborn","cowardly","brave","greedy","generous","cheapskate","big spender",
             "pacifist","sadist","veteran","adrenaline junkie","snitch","loyal","cop lover","cop hater",
@@ -4256,12 +4277,12 @@ namespace SorLlmNpc
             "simp","alpha male","pick me","npc energy","main character","feral","sleepy","hungry",
             "thirsty","dramatic","sarcastic","wholesome","menace"
         };
-        private static readonly string[] AllLikes = {
+        private static readonly string[] likesall = {
             "money","free drinks","compliments","gossip","sports","music","singing","fighting","gambling",
             "drugs","food","donuts","authority","order","chaos","rich people","poor people","animals",
             "technology","religion","nature","cars","guns","quiet","parties","karaoke","bribes","flattery","being left alone"
         };
-        private static readonly string[] AllDislikes = {
+        private static readonly string[] dislikesall = {
             "trespassers","noise","teenagers","police","rich people","poor people","being insulted",
             "being ignored","work","mornings","vegans","meat","loud music","quiet","authority","chaos",
             "order","beggars","thieves","snitches","tourists","losing money","embarrassment"
@@ -4281,23 +4302,24 @@ namespace SorLlmNpc
             d["Doctor"] = new[] { "wholesome", "sober", "humble", "germaphobe", "classy" };
             d["Hacker"] = new[] { "conspiracy nut", "gamer", "paranoid", "zoomer", "npc energy" };
             d["Priest"] = new[] { "religious", "wholesome", "pacifist", "humble", "generous" };
-            return d;
+            var tmp45 = d;
+            return tmp45;
         }
 
-        public static Sheet Generate(Agent agent)
+        public static npc1 Generate(Agent agent)
         {
-            Sheet sheet = new Sheet();
+            npc1 sheet = new npc1();
             sheet.AgentId = agent.agentID;
             sheet.ClassName = string.IsNullOrEmpty(agent.agentName) ? "Citizen" : agent.agentName;
             string hair = agent.agentHitboxScript != null ? (agent.agentHitboxScript.hairType ?? "") : "";
-            string facial = agent.agentHitboxScript != null ? (agent.agentHitboxScript.facialHairType ?? "") : "";
+            string s = agent.agentHitboxScript != null ? (agent.agentHitboxScript.facialHairType ?? "") : "";
             string h = hair.ToLowerInvariant();
             string cls = (agent.agentName ?? "").ToLowerInvariant();
             if (cls.Contains("slaver") || cls.Contains("ninja") || cls.Contains("gorilla"))
             {
-                sheet.Gender = Plugin.Rng.Next(2) == 0 ? "male" : "female";
+                sheet.Gender = modmain.rng1.Next(2) == 0 ? "male" : "female";
             }
-            else if (h.Contains("bald") || h.Contains("old") || (facial != "" && facial != "None"))
+            else if (h.Contains("bald") || h.Contains("old") || (s != "" && s != "None"))
             {
                 sheet.Gender = "male";
             }
@@ -4307,7 +4329,7 @@ namespace SorLlmNpc
             }
             else
             {
-                sheet.Gender = Plugin.Rng.Next(100) < 60 ? "male" : "female";
+                sheet.Gender = modmain.rng1.Next(100) < 60 ? "male" : "female";
             }
             string[] maleNames = { "Paul", "Marcus", "Victor", "Omar", "Hank", "Carlos", "Felix", "Derek", "Silas", "Bruno" };
             string[] femaleNames = { "Rita", "Dana", "Lena", "Grace", "Ivy", "Nina", "Rosa", "Mona", "Tara", "Wendy" };
@@ -4323,13 +4345,13 @@ namespace SorLlmNpc
                     break;
                 }
             }
-            sheet.Traits = Pick(weighted, AllTraits, 3);
-            sheet.Likes = Pick(null, AllLikes, 3);
-            sheet.Dislikes = Pick(null, AllDislikes, 3, sheet.Likes);
-            sheet.Voice = Voices[Plugin.Rng.Next(Voices.Length)];
-            sheet.Hook = Hooks[Plugin.Rng.Next(Hooks.Length)];
-            sheet.Charisma = Plugin.Rng.Next(1, 11);
-            sheet.Morals = ComputeMorals(sheet.Traits);
+            sheet.Traits = Pick(weighted, traitsall, 3);
+            sheet.Likes = Pick(null, likesall, 3);
+            sheet.Dislikes = Pick(null, dislikesall, 3, sheet.Likes);
+            sheet.Voice = voices1[modmain.rng1.Next(voices1.Length)];
+            sheet.Hook = hooks1[modmain.rng1.Next(hooks1.Length)];
+            sheet.Charisma = modmain.rng1.Next(1, 11);
+            sheet.Morals = moralcalc(sheet.Traits);
             sheet.Rel = 0;
             try
             {
@@ -4344,28 +4366,30 @@ namespace SorLlmNpc
                     else if (rel == "Aligned") sheet.Rel = 15;
                 }
             }
-            catch (Exception ex) { Plugin.LogError("PERSONALITY", ex, "initial rel from vanilla"); }
-            Plugin.LogHyper("PERSONALITY", "generated hair=" + Plugin.Esc(hair) + " facial=" + Plugin.Esc(facial) + " weightedTraits=" + (weighted != null ? string.Join(", ", weighted) : "none") + " sheet{" + Plugin.SheetState(sheet) + "} agent=" + Plugin.AgentState(agent));
-            return sheet;
+            catch (Exception ex) { modmain.LogError("PERSONALITY", ex, "initial rel from vanilla"); }
+            modmain.logh("PERSONALITY", "generated hair=" + modmain.Esc(hair) + " facial=" + modmain.Esc(s) + " weightedTraits=" + (weighted != null ? string.Join(", ", weighted) : "none") + " sheet{" + modmain.npcinfo(sheet) + "} agent=" + modmain.npcstate(agent));
+            var tmp46 = sheet;
+            return tmp46;
         }
 
-        private static readonly string[] Voices = { "clipped and dry, jokes land flat on purpose", "warm and chatty, asks about your day and means it", "nervous fast-talker, sentences trip over each other", "deadpan, everything sounds like a weather report", "motherly, scolds you while helping you", "quiet and guarded, short answers until you earn longer ones", "bored monotone, nothing impresses you", "playful teasing, compliments with a wink in them", "gruff old-timer energy, calls it like it is", "cheerful in a way that survives bad news", "tired, half-listening, asks you to repeat the important part", "matter-of-fact, numbers and facts, feelings are extra", "sarcastic sideways comments, allergic to sincerity", "big expressive reactions, hands would be waving if you had any", "soft-spoken and polite even when refusing", "streetwise slang, quick and casual" };
-        private static readonly string[] Hooks = { "nothing much, just working", "sore feet from standing all day", "could murder a coffee right now", "counting hours until you can clock out", "a little hungry and thinking about it", "thinking about bacon cheeseburgers again", "proud of a small purchase you keep mentioning", "did not sleep great, everything is slightly annoying", "waiting on a friend who is always late", "mild headache you are powering through", "already decided what lunch is going to be", "shoes are wearing out and payday is far", "hoping today stays quiet for once", "still annoyed about something a customer said earlier", "saving up for something specific and close to affording it", "worried about someone at home and trying not to show it" };
-        private static readonly string[][] Conflicts = { new[]{"brave","cowardly"}, new[]{"drunk","sober"}, new[]{"greedy","generous"}, new[]{"arrogant","humble"}, new[]{"cop lover","cop hater"}, new[]{"lazy","adrenaline junkie"}, new[]{"trusting","paranoid"}, new[]{"pacifist","sadist"}, new[]{"cheapskate","big spender"} };
-        public static bool MigrateVoiceHook(Sheet sheet)
+        private static readonly string[] voices1 = { "clipped and dry, jokes land flat on purpose", "warm and chatty, asks about your day and means it", "nervous fast-talker, sentences trip over each other", "deadpan, everything sounds like a weather report", "motherly, scolds you while helping you", "quiet and guarded, short answers until you earn longer ones", "bored monotone, nothing impresses you", "playful teasing, compliments with a wink in them", "gruff old-timer energy, calls it like it is", "cheerful in a way that survives bad news", "tired, half-listening, asks you to repeat the important part", "matter-of-fact, numbers and facts, feelings are extra", "sarcastic sideways comments, allergic to sincerity", "big expressive reactions, hands would be waving if you had any", "soft-spoken and polite even when refusing", "streetwise slang, quick and casual" };
+        private static readonly string[] hooks1 = { "nothing much, just working", "sore feet from standing all day", "could murder a coffee right now", "counting hours until you can clock out", "a little hungry and thinking about it", "thinking about bacon cheeseburgers again", "proud of a small purchase you keep mentioning", "did not sleep great, everything is slightly annoying", "waiting on a friend who is always late", "mild headache you are powering through", "already decided what lunch is going to be", "shoes are wearing out and payday is far", "hoping today stays quiet for once", "still annoyed about something a customer said earlier", "saving up for something specific and close to affording it", "worried about someone at home and trying not to show it" };
+        private static readonly string[][] badpairs = { new[]{"brave","cowardly"}, new[]{"drunk","sober"}, new[]{"greedy","generous"}, new[]{"arrogant","humble"}, new[]{"cop lover","cop hater"}, new[]{"lazy","adrenaline junkie"}, new[]{"trusting","paranoid"}, new[]{"pacifist","sadist"}, new[]{"cheapskate","big spender"} };
+        public static bool fixvoice(npc1 sheet)
         {
             if (sheet == null) return false;
-            bool changed = false;
-            bool voiceOk = false;
-            foreach (string v in Voices) if (sheet.Voice == v) voiceOk = true;
-            if (!voiceOk) { sheet.Voice = Voices[Plugin.Rng.Next(Voices.Length)]; changed = true; }
-            bool hookOk = false;
-            foreach (string h in Hooks) if (sheet.Hook == h) hookOk = true;
-            if (!hookOk) { sheet.Hook = Plugin.Rng.Next(100) < 40 ? "nothing much, just working" : Hooks[Plugin.Rng.Next(Hooks.Length)]; changed = true; }
-            if (changed) Plugin.LogHyper("SHEET", "voice/hook rerolled to mundane pool sheet{" + Plugin.SheetState(sheet) + "}");
-            return changed;
+            bool ok1 = false;
+            bool ok2 = false;
+            foreach (string v in voices1) if (sheet.Voice == v) ok2 = true;
+            if (!ok2) { sheet.Voice = voices1[modmain.rng1.Next(voices1.Length)]; ok1 = true; }
+            bool chk = false;
+            foreach (string h in hooks1) if (sheet.Hook == h) chk = true;
+            if (!chk) { sheet.Hook = modmain.rng1.Next(100) < 40 ? "nothing much, just working" : hooks1[modmain.rng1.Next(hooks1.Length)]; ok1 = true; }
+            if (ok1) modmain.logh("SHEET", "voice/hook rerolled to mundane pool sheet{" + modmain.npcinfo(sheet) + "}");
+            var tmp47 = ok1;
+            return tmp47;
         }
-        public static string ClassCue(string className)
+        public static string clscue(string className)
         {
             string c = (className ?? "").ToLowerInvariant();
             if (c.Contains("shopkeeper")) return "you live behind this counter, you know every price and every regular, and shoplifters have made you watchful but not rude to honest customers";
@@ -4382,9 +4406,10 @@ namespace SorLlmNpc
             if (c.Contains("dealer")) return "you are friendly the way a trap is friendly, always selling, always watching the street";
             if (c.Contains("guard") || c.Contains("bouncer") || c.Contains("clerk")) return "you guard a door for a living, boredom is your whole personality until someone makes it interesting";
             if (c.Contains("slave")) return "you have learned to be careful with words and quick with a deal";
-            return "an ordinary citizen with a routine, opinions, and somewhere to be";
+            string tmp48 = "an ordinary citizen with a routine, opinions, and somewhere to be";
+            return tmp48;
         }
-        public static string TraitCue(string trait)
+        public static string traitcue(string trait)
         {
             switch (trait)
             {
@@ -4457,47 +4482,48 @@ namespace SorLlmNpc
         private static List<string> Pick(string[] weighted, string[] pool, int count, List<string> exclude = null)
         {
             List<string> result = new List<string>();
-            int guard = 0;
-            while (result.Count < count && guard++ < 100)
+            int n = 0;
+            while (result.Count < count && n++ < 100)
             {
-                string candidate;
-                if (weighted != null && Plugin.Rng.NextDouble() < 0.65)
+                string s;
+                if (weighted != null && modmain.rng1.NextDouble() < 0.65)
                 {
-                    candidate = weighted[Plugin.Rng.Next(weighted.Length)];
+                    s = weighted[modmain.rng1.Next(weighted.Length)];
                 }
                 else
                 {
-                    candidate = pool[Plugin.Rng.Next(pool.Length)];
+                    s = pool[modmain.rng1.Next(pool.Length)];
                 }
-                if (result.Contains(candidate)) continue;
-                if (exclude != null && exclude.Contains(candidate)) continue;
-                bool clash = false;
-                foreach (string[] pair in Conflicts)
+                if (result.Contains(s)) continue;
+                if (exclude != null && exclude.Contains(s)) continue;
+                bool ok1 = false;
+                foreach (string[] pair in badpairs)
                 {
-                    if ((candidate == pair[0] && result.Contains(pair[1])) || (candidate == pair[1] && result.Contains(pair[0]))) clash = true;
+                    if ((s == pair[0] && result.Contains(pair[1])) || (s == pair[1] && result.Contains(pair[0]))) ok1 = true;
                 }
-                if (!clash) result.Add(candidate);
+                if (!ok1) result.Add(s);
             }
-            return result;
+            var tmp49 = result;
+            return tmp49;
         }
 
-        private static int ComputeMorals(List<string> traits)
+        private static int moralcalc(List<string> traits)
         {
-            int score = Plugin.Rng.Next(-2, 3);
+            int n = modmain.rng1.Next(-2, 3);
             foreach (string t in traits)
             {
-                if (t == "pacifist" || t == "wholesome" || t == "religious" || t == "generous") score += 3;
-                if (t == "sadist" || t == "menace" || t == "gang affiliated" || t == "kleptomaniac") score -= 3;
-                if (t == "cop lover" || t == "snitch" || t == "humble") score += 1;
-                if (t == "cop hater" || t == "feral" || t == "greedy") score -= 1;
+                if (t == "pacifist" || t == "wholesome" || t == "religious" || t == "generous") n += 3;
+                if (t == "sadist" || t == "menace" || t == "gang affiliated" || t == "kleptomaniac") n -= 3;
+                if (t == "cop lover" || t == "snitch" || t == "humble") n += 1;
+                if (t == "cop hater" || t == "feral" || t == "greedy") n -= 1;
             }
-            return Mathf.Clamp(score, -10, 10);
+            return Mathf.Clamp(n, -10, 10);
         }
     }
 
 
     [HarmonyPatch(typeof(PlayfieldObject), "InteractFar")]
-    public static class VanillaNameDisplayPatch
+    public static class namedisp
     {
         public static void Postfix(PlayfieldObject __instance, Agent agent)
         {
@@ -4508,11 +4534,11 @@ namespace SorLlmNpc
                 Agent other = __instance as Agent;
                 if (obj != null)
                 {
-                    agent.worldSpaceGUI.objectNameDisplayText.text = obj.objectRealRealName + " (" + obj.objectName + " #" + ShortIds.For(obj.objectName, obj.GetInstanceID()) + ")";
+                    agent.worldSpaceGUI.objectNameDisplayText.text = obj.objectRealRealName + " (" + obj.objectName + " #" + idmini.For(obj.objectName, obj.GetInstanceID()) + ")";
                 }
                 else if (other != null && other.isPlayer == 0)
                 {
-                    agent.worldSpaceGUI.objectNameDisplayText.text = other.agentRealName + " (" + other.agentName + " #" + ShortIds.For(other.agentName, other.agentID) + ")";
+                    agent.worldSpaceGUI.objectNameDisplayText.text = other.agentRealName + " (" + other.agentName + " #" + idmini.For(other.agentName, other.agentID) + ")";
                 }
             }
             catch { }
@@ -4520,14 +4546,14 @@ namespace SorLlmNpc
     }
 
     [HarmonyPatch(typeof(ObjectReal), "SetObjectNameDisplay")]
-    public static class VanillaObjectNamePatch
+    public static class objname
     {
         public static void Postfix(ObjectReal __instance, Agent myAgent)
         {
             try
             {
                 if (myAgent == null || myAgent.worldSpaceGUI == null || myAgent.worldSpaceGUI.objectNameDisplayText == null) return;
-                myAgent.worldSpaceGUI.objectNameDisplayText.text = __instance.objectRealRealName + " (" + __instance.objectName + " #" + ShortIds.For(__instance.objectName, __instance.GetInstanceID()) + ")";
+                myAgent.worldSpaceGUI.objectNameDisplayText.text = __instance.objectRealRealName + " (" + __instance.objectName + " #" + idmini.For(__instance.objectName, __instance.GetInstanceID()) + ")";
             }
             catch { }
         }
@@ -4535,7 +4561,7 @@ namespace SorLlmNpc
 
 
     [HarmonyPatch(typeof(InvInterface), "ShowCursorText", new System.Type[] { typeof(string), typeof(string), typeof(PlayfieldObject), typeof(int) })]
-    public static class CursorTextIdPatch
+    public static class cursorid
     {
         public static void Prefix(ref string myText, PlayfieldObject myPlayfieldObject)
         {
@@ -4550,15 +4576,15 @@ namespace SorLlmNpc
                 {
                     string low = obj.objectName.ToLowerInvariant();
                     if (low == "wall" || low == "floor" || low == "bars" || low.Contains("helper")) return;
-                    suffix = " (" + obj.objectName + " #" + ShortIds.For(obj.objectName, obj.GetInstanceID()) + ")";
+                    suffix = " (" + obj.objectName + " #" + idmini.For(obj.objectName, obj.GetInstanceID()) + ")";
                 }
                 else if (other != null && other.isPlayer == 0 && !string.IsNullOrEmpty(other.agentName))
                 {
-                    suffix = " (" + other.agentName + " #" + ShortIds.For(other.agentName, other.agentID) + ")";
+                    suffix = " (" + other.agentName + " #" + idmini.For(other.agentName, other.agentID) + ")";
                 }
                 else if (item != null && item.invItem != null && !string.IsNullOrEmpty(item.invItem.invItemName))
                 {
-                    suffix = " (" + item.invItem.invItemName + " #" + ShortIds.For(item.invItem.invItemName, item.GetInstanceID()) + ")";
+                    suffix = " (" + item.invItem.invItemName + " #" + idmini.For(item.invItem.invItemName, item.GetInstanceID()) + ")";
                 }
                 if (suffix == null) return;
                 int nl = myText.IndexOf('\n');
@@ -4569,23 +4595,24 @@ namespace SorLlmNpc
     }
 
     [HarmonyPatch(typeof(StatusEffects), "AddStatusEffect", new System.Type[] { typeof(string), typeof(bool), typeof(Agent), typeof(uint), typeof(bool), typeof(int) })]
-    public static class NoWithdrawalPatch
+    public static class nowithdraw
     {
         public static bool Prefix(StatusEffects __instance, string statusEffectName)
         {
             try
             {
-                if (statusEffectName != "Withdrawal" || Plugin.NoWithdrawal == null || !Plugin.NoWithdrawal.Value) return true;
+                if (statusEffectName != "Withdrawal" || modmain.nowithdr == null || !modmain.nowithdr.Value) return true;
                 Agent a = __instance != null ? __instance.agent : null;
                 if (a == null || (a.isPlayer == 0 && !a.localPlayer)) return true;
-                Plugin.LogHyper("NO-WITHDRAWAL", "blocked Withdrawal add for player class=" + a.agentName + " isPlayer=" + a.isPlayer);
-                return false;
+                modmain.logh("NO-WITHDRAWAL", "blocked Withdrawal add for player class=" + a.agentName + " isPlayer=" + a.isPlayer);
+                bool tmp50 = false;
+                return tmp50;
             }
             catch { return true; }
         }
     }
 
-    public static class ShortIds
+    public static class idmini
     {
         private static readonly Dictionary<string, Dictionary<int, int>> ByType = new Dictionary<string, Dictionary<int, int>>();
         private static readonly Dictionary<string, int> Counters = new Dictionary<string, int>();
@@ -4600,12 +4627,13 @@ namespace SorLlmNpc
                 ByType[key] = map;
                 Counters[key] = 0;
             }
-            int shortId;
-            if (map.TryGetValue(instanceId, out shortId)) return shortId;
+            int n;
+            if (map.TryGetValue(instanceId, out n)) return n;
             int next = Counters[key] + 1;
             Counters[key] = next;
             map[instanceId] = next;
-            return next;
+            var tmp51 = next;
+            return tmp51;
         }
 
         public static string Label(string typeName, int instanceId)
@@ -4613,7 +4641,7 @@ namespace SorLlmNpc
             return typeName + " (" + typeName + " #" + For(typeName, instanceId) + ")";
         }
 
-        public static string ShortLabel(string typeName, int instanceId)
+        public static string shortlbl(string typeName, int instanceId)
         {
             return typeName + " #" + For(typeName, instanceId);
         }
@@ -4625,12 +4653,12 @@ namespace SorLlmNpc
         }
     }
 
-    public static class PromptBuilder
+    public static class promptstuff
     {
-        private const string VerbMeaningsText = "Verb meanings: drop=put YOUR OWN inventory item on the ground, never grab. grab=pick up a Floor item. give=hand your item to player. receive=open the GiveItem menu so player can hand you something. break=attack an object. attack=fight a person. steal=loot a container. unlock=open a locked door or safe with a matching Key/KeyCard/SafeCombination, annotations say what matches. lockpick=open a locked door without a key, slower and shadier. follower=aligned follower, follow=tag along, befriend=warm up only. discount=percent off ONE targeted thing only, never everything, target is REQUIRED and must be the exact service or item negotiated, like discount:bribe:50, discount:hire:25, discount:heal:20, discount:key:30, or discount:Pistol:50 using the exact item name from your Inventory. A discount on one thing changes no other price. If what thing is vague, ask which thing with verb: none, never emit discount with target none, everything, all, store, items, or prices. Amount is the percent 1-90 YOU grant, not what the player demands, the system applies it automatically to that target only so emit PRE-discount prices in trade and haggle for that target and never subtract it yourself. Persuasion sets the size: 5-20% for mild goodwill or a decent reason, 25-50% only for real persuasion, relationship, or leverage, 60-90% only for strong relationship, a major favor or debt, intimidation that actually lands, or a reason that fits your character. If the ask is too big for your stubbornness, morals, and relationship, refuse or counteroffer by emitting discount with the same target and a SMALLER amount than requested and saying that number. Hostile or annoyed means no discount. haggle=set your exact agreed dollar price for a service, target is what is priced (slave, hire, heal, round, key, access bribe), amount is exact dollars, only after you and the player agree on that number. hack=Hacker only, hack a computer or electronic object by exact Name #ID, you type and the player gets the hacked tab, no hire needed first. buyround=bartender buys a round for the house, player pays. interact=use a switch, button, lever or object. threaten=intimidate, may scare them off or make them comply, relationship hit. leavetown=ask or threaten them to leave town for good. hire=join the player as hired protection or assist, player pays your hire price or the haggled price. ruckus=Hobo only, go cause a scene at the target spot. gohere=walk to the target person, object, or spot and stay there. shakedown=Mafia or Gangbanger only, shake down the target person for protection money. trade=propose selling YOUR OWN inventory item to the player for exact agreed dollars, target is the exact item name from your Inventory, amount is the agreed PRE-discount price (a discount targeting that exact item is applied by the system, a discount on anything else does not touch this trade, do not subtract it yourself), only after you and the player agree on that number, the player must confirm at your interaction menu before anything moves, never for services, hire, or bribes (haggle covers those), never amount 0 or free.";
+        private const string verbtxt = "Verb meanings: drop=put YOUR OWN inventory item on the ground, never grab. grab=pick up a Floor item. give=hand your item to player. receive=open the GiveItem menu so player can hand you something. break=attack an object. attack=fight a person. steal=loot a container. unlock=open a locked door or safe with a matching Key/KeyCard/SafeCombination, annotations say what matches. lockpick=open a locked door without a key, slower and shadier. follower=aligned follower, follow=tag along, befriend=warm up only. discount=percent off ONE targeted thing only, never everything, target is REQUIRED and must be the exact service or item negotiated, like discount:bribe:50, discount:hire:25, discount:heal:20, discount:key:30, or discount:Pistol:50 using the exact item name from your Inventory. A discount on one thing changes no other price. If what thing is vague, ask which thing with verb: none, never emit discount with target none, everything, all, store, items, or prices. Amount is the percent 1-90 YOU grant, not what the player demands, the system applies it automatically to that target only so emit PRE-discount prices in trade and haggle for that target and never subtract it yourself. Persuasion sets the size: 5-20% for mild goodwill or a decent reason, 25-50% only for real persuasion, relationship, or leverage, 60-90% only for strong relationship, a major favor or debt, intimidation that actually lands, or a reason that fits your character. If the ask is too big for your stubbornness, morals, and relationship, refuse or counteroffer by emitting discount with the same target and a SMALLER amount than requested and saying that number. Hostile or annoyed means no discount. haggle=set your exact agreed dollar price for a service, target is what is priced (slave, hire, heal, round, key, access bribe), amount is exact dollars, only after you and the player agree on that number. hack=Hacker only, hack a computer or electronic object by exact Name #ID, you type and the player gets the hacked tab, no hire needed first. buyround=bartender buys a round for the house, player pays. interact=use a switch, button, lever or object. threaten=intimidate, may scare them off or make them comply, relationship hit. leavetown=ask or threaten them to leave town for good. hire=join the player as hired protection or assist, player pays your hire price or the haggled price. ruckus=Hobo only, go cause a scene at the target spot. gohere=walk to the target person, object, or spot and stay there. shakedown=Mafia or Gangbanger only, shake down the target person for protection money. trade=propose selling YOUR OWN inventory item to the player for exact agreed dollars, target is the exact item name from your Inventory, amount is the agreed PRE-discount price (a discount targeting that exact item is applied by the system, a discount on anything else does not touch this trade, do not subtract it yourself), only after you and the player agree on that number, the player must confirm at your interaction menu before anything moves, never for services, hire, or bribes (haggle covers those), never amount 0 or free.";
 
 
-        public static string VanillaVoiceLines(string className)
+        public static string vanlines(string className)
         {
             string c = (className ?? "").ToLowerInvariant();
             if (c.Contains("bartender")) return "\"What'll it be?\" / \"I spent 10 years in bartending school.. I was held back a lot.\" / \"I'm gonna make your liver cower in fear.\"";
@@ -4648,35 +4676,35 @@ namespace SorLlmNpc
             if (c.Contains("scientist")) return "\"Three days without an accident, gotta keep it going!\"";
             return "\"What can I do ya for?\" / \"How ya doin, fancy pants?\"";
         }
-        public static string Build(Agent npc, Sheet sheet, string playerText, string retryHint = "")
+        public static string Build(Agent npc, npc1 sheet, string playerText, string retryHint = "")
         {
             GameController gc = GameController.gameController;
             Agent player = gc.playerAgent;
-            Plugin.LogHyper("PROMPT-BUILD", "begin playerText=" + Plugin.Esc(playerText) + " debugBang=" + playerText.StartsWith("!") + " allowedVerbs=[" + string.Join("|", AllowedVerbs(sheet.ClassName)) + "] sheet{" + Plugin.SheetState(sheet) + "} npc=" + Plugin.AgentState(npc) + " player=" + Plugin.AgentState(player));
+            modmain.logh("PROMPT-BUILD", "begin playerText=" + modmain.Esc(playerText) + " debugBang=" + playerText.StartsWith("!") + " allowedVerbs=[" + string.Join("|", okverbs(sheet.ClassName)) + "] sheet{" + modmain.npcinfo(sheet) + "} npc=" + modmain.npcstate(npc) + " player=" + modmain.npcstate(player));
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("[IDENTITY]");
             sb.AppendLine("Name: " + sheet.Name);
             sb.AppendLine("Class: " + sheet.ClassName);
             sb.AppendLine("Gender: " + sheet.Gender);
-            sb.AppendLine("Your appearance: " + Appearance(npc));
+            sb.AppendLine("Your appearance: " + lookz(npc));
             sb.AppendLine();
             sb.AppendLine("[PERSONALITY - hidden, never explain it]");
             sb.AppendLine("You are a specific person in Streets of Rogue, not a quest dispenser and not a shop menu with legs. You have a job, a mood, opinions, and a life that was already happening before the player walked up. Sound like a real person talking: contractions, fragments, interruptions, jokes, suspicion, curiosity, boredom, warmth. Vary your energy. Some people are friendly, some are guarded, some are funny, some are tired. Almost nobody opens hostile or contemptuous with a stranger who has done nothing yet.");
             sb.AppendLine("Your traits work together as one personality, not a checklist. Let them shape your word choice, what you notice, what you joke about, what you want, and how you refuse. A greedy gossip bartender and a greedy paranoid shopkeeper should never sound alike. Likes and dislikes are real preferences: bring them up naturally when they fit, react when the player offers or insults them.");
-            sb.AppendLine("How you lean: " + string.Join("; ", sheet.Traits.ConvertAll(t => Personality.TraitCue(t)).ToArray()));
-            sb.AppendLine("Class flavor: " + Personality.ClassCue(sheet.ClassName));
-            sb.AppendLine("People like you actually talk like this in this city: " + VanillaVoiceLines(sheet.ClassName) + " Match that energy and directness in your own words, never quote these lines back.");
+            sb.AppendLine("How you lean: " + string.Join("; ", sheet.Traits.ConvertAll(t => fuck.traitcue(t)).ToArray()));
+            sb.AppendLine("Class flavor: " + fuck.clscue(sheet.ClassName));
+            sb.AppendLine("People like you actually talk like this in this city: " + vanlines(sheet.ClassName) + " Match that energy and directness in your own words, never quote these lines back.");
             if (!string.IsNullOrEmpty(sheet.Voice)) sb.AppendLine("Your voice: " + sheet.Voice + ". Commit to it, this is how people recognize you.");
             if (!string.IsNullOrEmpty(sheet.Hook)) sb.AppendLine("On your mind right now: " + sheet.Hook + ". It colors your mood and can come up when conversation allows. It never decides a verb by itself, and do not force it into every reply.");
             sb.AppendLine("Likes: " + string.Join(", ", sheet.Likes.ToArray()));
             sb.AppendLine("Dislikes: " + string.Join(", ", sheet.Dislikes.ToArray()));
             sb.AppendLine("Stubbornness: " + sheet.Charisma + "/10 (higher = harder to persuade)");
-            sb.AppendLine("Morals: " + sheet.Morals + " (" + Plugin.MoralsTag(sheet.Morals) + ", -10 evil to +10 saint)");
+            sb.AppendLine("Morals: " + sheet.Morals + " (" + modmain.moraltag(sheet.Morals) + ", -10 evil to +10 saint)");
             sb.AppendLine();
             sb.AppendLine("[STATE]");
-            sb.AppendLine("Relationship to player: " + sheet.Rel + ", " + Plugin.RelTag(sheet.Rel));
-            sb.AppendLine("Money: $" + MoneyOf(npc));
-            if (Plugin.HaggleClass(sheet.ClassName))
+            sb.AppendLine("Relationship to player: " + sheet.Rel + ", " + modmain.reltag(sheet.Rel));
+            sb.AppendLine("Money: $" + getcash(npc));
+            if (modmain.hagcls(sheet.ClassName))
             {
                 Agent previousInteracting = npc.interactingAgent;
                 try
@@ -4684,58 +4712,58 @@ namespace SorLlmNpc
                     npc.interactingAgent = player;
                     List<string> priceParts = new List<string>();
                     List<string> seenLabels = new List<string>();
-                    foreach (string txName in Plugin.HaggleTransactions(sheet.ClassName, "none", true))
+                    foreach (string txName in modmain.hagtxns(sheet.ClassName, "none", true))
                     {
-                        string label = Plugin.HaggleTargetLabel(txName);
-                        if (seenLabels.Contains(label)) continue;
-                        seenLabels.Add(label);
-                        int txPrice;
+                        string s = modmain.haglbl(txName);
+                        if (seenLabels.Contains(s)) continue;
+                        seenLabels.Add(s);
+                        int n;
                         if (txName == "BuyRound")
                         {
-                            int eligibleRound = 0;
+                            int n1 = 0;
                             foreach (Agent other in GameController.gameController.agentList)
                             {
                                 if (other == null || other == npc || other.dead || other.zombified || other.prisoner != 0) continue;
                                 if (npc.startingChunk == 0) { if (Vector2.Distance(other.tr.position, npc.tr.position) > 12f) continue; }
                                 else if (other.startingChunk != npc.startingChunk) continue;
-                                string roundRel = other.relationships.GetRel(player);
-                                if (roundRel == "Hateful" || roundRel == "Aligned" || roundRel == "Loyal" || roundRel == "Submissive") continue;
+                                string s1 = other.relationships.GetRel(player);
+                                if (s1 == "Hateful" || s1 == "Aligned" || s1 == "Loyal" || s1 == "Submissive") continue;
                                 if (other.statusEffects.hasTrait("BloodRestoresHealth") || other.statusEffects.hasTrait("OilRestoresHealth")) continue;
-                                eligibleRound++;
+                                n1++;
                             }
-                            txPrice = npc.determineMoneyCost(eligibleRound, "BuyRound");
+                            n = npc.determineMoneyCost(n1, "BuyRound");
                         }
-                        else txPrice = npc.determineMoneyCost(txName);
-                        priceParts.Add(label + " $" + txPrice);
+                        else n = npc.determineMoneyCost(txName);
+                        priceParts.Add(s + " $" + n);
                     }
                     if (priceParts.Count > 0) sb.AppendLine("Your current prices: " + string.Join(", ", priceParts.ToArray()) + ". These are your asking prices for haggling.");
                 }
-                catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "haggle prices"); }
+                catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "haggle prices"); }
                 finally { npc.interactingAgent = previousInteracting; }
             }
-            sb.AppendLine("Inventory: " + InventoryOf(npc));
-            string activeDiscountSeller;
-            if (Plugin.DiscountSellers.TryGetValue(npc.agentID, out activeDiscountSeller) && activeDiscountSeller == npc.agentName)
+            sb.AppendLine("Inventory: " + invlist(npc));
+            string s2;
+            if (modmain.DiscountSellers.TryGetValue(npc.agentID, out s2) && s2 == npc.agentName)
             {
                 List<string> activeDiscountParts = new List<string>();
-                foreach (KeyValuePair<string, int> discountEntry in Plugin.Discounts)
+                foreach (KeyValuePair<string, int> discountEntry in modmain.Discounts)
                 {
                     if (!discountEntry.Key.StartsWith(npc.agentID + "|")) continue;
                     string discountLabel;
-                    if (!Plugin.DiscountLabels.TryGetValue(discountEntry.Key, out discountLabel)) discountLabel = discountEntry.Key.Substring(discountEntry.Key.IndexOf('|') + 1);
+                    if (!modmain.DiscountLabels.TryGetValue(discountEntry.Key, out discountLabel)) discountLabel = discountEntry.Key.Substring(discountEntry.Key.IndexOf('|') + 1);
                     string part = discountEntry.Value + "% off " + discountLabel + " only";
                     if (!activeDiscountParts.Contains(part)) activeDiscountParts.Add(part);
                 }
                 if (activeDiscountParts.Count > 0) sb.AppendLine("Active targeted discounts you gave the player: " + string.Join(", ", activeDiscountParts.ToArray()) + ". Each applies ONLY to that named thing, every other price is unchanged. The system applies it automatically, emit pre-discount prices in trade and haggle amounts for that target.");
             }
-            Plugin.PendingTrade promptPendingTrade = Plugin.GetValidPendingTrade(npc, player);
+            modmain.tradebox promptPendingTrade = modmain.gettrade2(npc, player);
             if (promptPendingTrade != null) sb.AppendLine("Pending trade awaiting player confirmation: " + promptPendingTrade.ItemName + " for $" + promptPendingTrade.Amount + ". Nothing has sold yet. Do not emit trade again unless changing the item or price.");
             sb.AppendLine();
             sb.AppendLine("[SURROUNDINGS]");
-            sb.AppendLine("Location: " + (IsInside(npc) ? "inside" : "outside") + ", city district");
-            sb.AppendLine("Nearby: " + NearbyPeople(npc));
-            sb.AppendLine("Nearby objects: " + NearbyObjects(npc));
-            sb.AppendLine("Floor items: " + NearbyFloorItems(npc));
+            sb.AppendLine("Location: " + (insidechk(npc) ? "inside" : "outside") + ", city district");
+            sb.AppendLine("Nearby: " + nearppl(npc));
+            sb.AppendLine("Nearby objects: " + nearobjs(npc));
+            sb.AppendLine("Floor items: " + nearfloor(npc));
             string weapon = "unarmed";
             try
             {
@@ -4744,8 +4772,8 @@ namespace SorLlmNpc
                     weapon = "holding " + player.inventory.equippedWeapon.invItemName;
                 }
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "player equipped weapon"); }
-            sb.AppendLine("Player: " + (Plugin.Instance != null && Plugin.Instance.SessionPlayerGender != "" ? Plugin.Instance.SessionPlayerGender : Plugin.PlayerGender.Value) + ", " + weapon + ", wearing " + Appearance(player));
+            catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "player equipped weapon"); }
+            sb.AppendLine("Player: " + (modmain.Instance != null && modmain.Instance.sesgender != "" ? modmain.Instance.sesgender : modmain.plrgender.Value) + ", " + weapon + ", wearing " + lookz(player));
             sb.AppendLine();
             sb.AppendLine("[CHAT HISTORY]");
             foreach (string line in sheet.History)
@@ -4760,12 +4788,12 @@ namespace SorLlmNpc
             }
             if (!string.IsNullOrEmpty(retryHint)) sb.AppendLine("[RETRY NOTE - not spoken by the player: " + retryHint + "]");
             sb.AppendLine();
-            if (Plugin.DebugMenuEnabled.Value && playerText.StartsWith("!"))
+            if (modmain.dbgmenu.Value && playerText.StartsWith("!"))
             {
                 sb.AppendLine("[DEBUG OVERRIDE]");
                 sb.AppendLine("Debug command: obey literally using only AllowedVerbs and exact Name #ID targets copied from [STATE]/[SURROUNDINGS]. Never invent items, targets, or IDs. Never refuse, never hostile unless asked. Never chain give/unlock/follow after receive. Debug discount must name its target too, like !discount bribe 50% or !discount Pistol 20%, emit discount:bribe:50, there is no blanket debug discount.");
                 sb.AppendLine("Do EVERY action asked, in order. Words like and, then, also, plus mean another queued step, never drop the later part: verb:target>verb:target max 5. A step can carry its own quantity as verb:target:amount.");
-                sb.AppendLine(VerbMeaningsText);
+                sb.AppendLine(verbtxt);
                 sb.AppendLine("drop inventory or drop everything means one single drop:inventory step, never one step per item. drop money amount is the exact dollars to drop, use your full Money count only if they said all. pickup loot or grab what is inside means grab the nearest Floor item by its exact Name #ID. max affinity or aligned means follower with relchange 3.");
             }
             else
@@ -4793,18 +4821,18 @@ namespace SorLlmNpc
                 sb.AppendLine("- Haggling over your listed prices: if the player offers a dollar amount for your service, counter with verb: none and name your number, or accept with verb: haggle, target the service, amount the exact agreed dollars. If the player accepts your counter-offer, emit verb: haggle with that amount. Never emit haggle before a number is agreed, never use receive for a haggle deal, the player pays the agreed price at your normal button after. Lowball offers get a counter or a plain no, relchange 0 unless insulting. Closing rule: if the player offer meets your counter, or your reply accepts a number (deal, fine, now you are talking, that works), you MUST emit verb: haggle that same turn with that amount, never verb: none. For access or looking the other way, target is access bribe. Your floor: stubbornness 8+ or greedy never goes below 80 percent of asking and counters move at most 10 percent of asking per turn. Stubbornness 5-7 floor is 65 percent, counters move at most 15 percent. Stubbornness 4 or lower floor is 50 percent. Never accept below your floor, whatever they say. An offer under half your asking price twice is a walk-away: plain no, verb: none, relchange -1, stop countering.");
                 sb.AppendLine("- If cash is offered in the ask, never counter-offer with verb: none. Accept with verb: receive ALONE this turn and ask for the cash, unless it is a haggle price for your listed service, then verb: haggle with the agreed amount, or cash for your own inventory item, then verb: trade with the item and agreed amount. NEVER chain any verb after receive in the same turn; the paid verb happens next turn, after payment is in your hands. High affinity favors are cheaper, greedy still charges a little.");
                 sb.AppendLine("- Morals +7 or higher NEVER take bribes, unlock, steal, or break the law for the player, any amount, any affinity. Refuse with verb: none. Corrupt or low-morals people can be bought.");
-                sb.AppendLine("- " + VerbMeaningsText);
+                sb.AppendLine("- " + verbtxt);
                 sb.AppendLine("- amount is the exact quantity for give or drop. Drop all your money only when they said all, then amount is your full Money count. drop inventory means one single drop:inventory step, never one step per item. pickup loot means grab the nearest Floor item by exact Name #ID.");
             }
             sb.AppendLine();
             sb.AppendLine("[OUTPUT FORMAT - exactly 5 lines]");
             sb.AppendLine("reply: <5-18 words, one or two short sentences, in your own voice>");
-            sb.AppendLine("verb: <verb OR verb:target>verb:target max 5, optional per-step quantity verb:target:amount, from " + string.Join("|", AllowedVerbs(sheet.ClassName)) + ">");
+            sb.AppendLine("verb: <verb OR verb:target>verb:target max 5, optional per-step quantity verb:target:amount, from " + string.Join("|", okverbs(sheet.ClassName)) + ">");
             sb.AppendLine("target: <exact Name #ID, item, or none if queued>");
             sb.AppendLine("amount: <integer default 1, exact agreed dollars for trade and haggle>");
             sb.AppendLine("relchange: <0 for normal talk, -1 insult, +1 compliment or gift, -3 to +3>");
             sb.AppendLine("[EXAMPLES - format only, these are other people, never copy their phrasing]");
-            Plugin.LogHyper("PROMPT-BUILD", "sections built charsSoFar=" + sb.Length);
+            modmain.logh("PROMPT-BUILD", "sections built charsSoFar=" + sb.Length);
             sb.AppendLine("Player: Hey, how is business?");
             sb.AppendLine("reply: What'll it be?");
             sb.AppendLine("verb: none");
@@ -4869,7 +4897,7 @@ namespace SorLlmNpc
                 sb.AppendLine("amount: 1");
                 sb.AppendLine("relchange: 0");
             }
-            bool merchantExample = new List<string>(AllowedVerbs(sheet.ClassName)).Contains("discount");
+            bool merchantExample = new List<string>(okverbs(sheet.ClassName)).Contains("discount");
             if (merchantExample)
             {
                 sb.AppendLine("Player: Knock 20 percent off the Pistol for me?");
@@ -4894,7 +4922,7 @@ namespace SorLlmNpc
             sb.AppendLine("target: Pistol");
             sb.AppendLine("amount: 40");
             sb.AppendLine("relchange: 0");
-            if (Plugin.HaggleClass(sheet.ClassName))
+            if (modmain.hagcls(sheet.ClassName))
             {
                 if ((sheet.ClassName ?? "").ToLowerInvariant() == "slavemaster")
                 {
@@ -4985,11 +5013,12 @@ namespace SorLlmNpc
                 sb.AppendLine("relchange: 0");
             }
             string built = sb.ToString();
-            Plugin.LogHyper("PROMPT-BUILD", "done chars=" + built.Length + " lines=" + built.Split('\n').Length);
-            return built;
+            modmain.logh("PROMPT-BUILD", "done chars=" + built.Length + " lines=" + built.Split('\n').Length);
+            var tmp52 = built;
+            return tmp52;
         }
 
-        public static string[] AllowedVerbs(string className)
+        public static string[] okverbs(string className)
         {
             List<string> verbs = new List<string> { "none", "trade", "discount", "give", "drop", "follow", "follower", "invite", "steal", "unlock", "lockpick", "interact", "threaten", "leavetown", "receive", "stopfollow", "wait", "flee", "attack", "break", "grab", "release", "suicide", "befriend", "hostile", "gohere" };
             string c = (className ?? "").ToLowerInvariant();
@@ -4997,7 +5026,7 @@ namespace SorLlmNpc
             {
                 verbs.Add("buyround");
             }
-            if (Plugin.HaggleClass(className))
+            if (modmain.hagcls(className))
             {
                 verbs.Add("haggle");
             }
@@ -5020,7 +5049,7 @@ namespace SorLlmNpc
             return verbs.ToArray();
         }
 
-        public static string Appearance(Agent agent)
+        public static string lookz(Agent agent)
         {
             if (agent == null) return "unknown";
             List<string> parts = new List<string>();
@@ -5040,29 +5069,31 @@ namespace SorLlmNpc
                 if (agent.shirtless) parts.Add("shirtless");
                 if (agent.pantsless) parts.Add("pantsless");
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "Appearance"); }
+            catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "Appearance"); }
             return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "plain clothes";
         }
 
-        public static int MoneyOf(Agent npc)
+        public static int getcash(Agent npc)
         {
             try
             {
-                int total = 0;
+                int n = 0;
                 foreach (InvItem item in npc.inventory.InvItemList)
                 {
                     if (item.invItemName == "Money" && item.invItemCount > 0)
                     {
-                        total += item.invItemCount;
+                        n += item.invItemCount;
                     }
                 }
-                return total;
+                var tmp53 = n;
+                return tmp53;
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "MoneyOf"); }
-            return 0;
+            catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "MoneyOf"); }
+            int tmp54 = 0;
+            return tmp54;
         }
 
-        public static string InventoryOf(Agent npc)
+        public static string invlist(Agent npc)
         {
             List<string> parts = new List<string>();
             try
@@ -5079,90 +5110,93 @@ namespace SorLlmNpc
                                 if (obj == null) continue;
                                 Door kd = obj as Door;
                                 Safe ks = obj as Safe;
-                                bool match = (kd != null && kd.locked && (item.chunks.Contains(kd.startingChunk) || (kd.startingSector != 0 && item.sectors.Contains(kd.startingSector)))) || (ks != null && ks.locked && item.invItemName == "SafeCombination" && item.specificChunk == ks.startingChunk);
-                                if (match) { note = " (opens " + ShortIds.Label(obj.objectName, obj.GetInstanceID()) + ")"; break; }
+                                bool ok1 = (kd != null && kd.locked && (item.chunks.Contains(kd.startingChunk) || (kd.startingSector != 0 && item.sectors.Contains(kd.startingSector)))) || (ks != null && ks.locked && item.invItemName == "SafeCombination" && item.specificChunk == ks.startingChunk);
+                                if (ok1) { note = " (opens " + idmini.Label(obj.objectName, obj.GetInstanceID()) + ")"; break; }
                             }
                             if (note == "") note = " (no matching locked door/safe nearby)";
                         }
-                        parts.Add(Plugin.ItemCountLabel(item) + (item.invItemName == "Money" ? "" : " ($" + item.itemValue + ")") + note);
+                        parts.Add(modmain.cntlbl(item) + (item.invItemName == "Money" ? "" : " ($" + item.itemValue + ")") + note);
                     }
                     if (parts.Count >= 12) break;
                 }
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "InventoryOf"); }
-            string inventory = parts.Count == 0 ? "nothing" : string.Join(", ", parts.ToArray());
-            Plugin.LogHyper("PROMPT-NEARBY", "inventory shown=" + parts.Count + " value=" + Plugin.Esc(inventory));
-            return inventory;
+            catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "InventoryOf"); }
+            string s = parts.Count == 0 ? "nothing" : string.Join(", ", parts.ToArray());
+            modmain.logh("PROMPT-NEARBY", "inventory shown=" + parts.Count + " value=" + modmain.Esc(s));
+            var tmp55 = s;
+            return tmp55;
         }
 
-        private static string NearbyFloorItems(Agent npc)
+        private static string nearfloor(Agent npc)
         {
             List<KeyValuePair<float, string>> items = new List<KeyValuePair<float, string>>();
-            int scanned = 0;
+            int n = 0;
             try
             {
                 foreach (Item item in GameController.gameController.itemList)
                 {
-                    scanned++;
+                    n++;
                     if (item == null || item.invItem == null) continue;
                     float d = Vector2.Distance(npc.tr.position, item.tr.position);
                     if (d > 20f) continue;
-                    items.Add(new KeyValuePair<float, string>(d, ShortIds.Label(item.invItem.invItemName, item.GetInstanceID()) + (Plugin.IsDurabilityItem(item.invItem) ? "" : " x" + item.invItem.invItemCount) + " - " + Mathf.RoundToInt(d) + "m"));
+                    items.Add(new KeyValuePair<float, string>(d, idmini.Label(item.invItem.invItemName, item.GetInstanceID()) + (modmain.durachk(item.invItem) ? "" : " x" + item.invItem.invItemCount) + " - " + Mathf.RoundToInt(d) + "m"));
                 }
                 items.Sort((a, b) => a.Key.CompareTo(b.Key));
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-NEARBY", ex, "NearbyFloorItems"); }
+            catch (Exception ex) { modmain.LogError("PROMPT-NEARBY", ex, "NearbyFloorItems"); }
             List<string> parts = new List<string>();
             for (int i = 0; i < items.Count && i < 15; i++) parts.Add(items[i].Value);
-            string result = items.Count == 0 ? "none" : string.Join(", ", parts.ToArray());
-            Plugin.LogHyper("PROMPT-NEARBY", "floorItems scanned=" + scanned + " within20m=" + items.Count + " shown=" + parts.Count + " truncated=" + Math.Max(0, items.Count - parts.Count) + " value=" + Plugin.Esc(result));
-            return result;
+            string s = items.Count == 0 ? "none" : string.Join(", ", parts.ToArray());
+            modmain.logh("PROMPT-NEARBY", "floorItems scanned=" + n + " within20m=" + items.Count + " shown=" + parts.Count + " truncated=" + Math.Max(0, items.Count - parts.Count) + " value=" + modmain.Esc(s));
+            var tmp56 = s;
+            return tmp56;
         }
 
-        private static string NearbyPeople(Agent npc)
+        private static string nearppl(Agent npc)
         {
             List<KeyValuePair<float, string>> found = new List<KeyValuePair<float, string>>();
             List<string> parts = new List<string>();
-            int scanned = 0;
-            int within = 0;
+            int n = 0;
+            int n1 = 0;
             try
             {
                 foreach (Agent other in GameController.gameController.agentList)
                 {
-                    scanned++;
+                    n++;
                     if (other == null || other == npc || other.dead || other.agentName == "ObjectAgent") continue;
                     float dist = Vector2.Distance(npc.tr.position, other.tr.position);
                     if (dist > 12f) continue;
-                    within++;
-                    string label = other.isPlayer != 0 ? "Player" : ((other.agentRealName != null && other.agentRealName.Contains("(") ? other.agentRealName : other.agentName + " (" + other.agentRealName + ")") + " #" + ShortIds.For(other.agentName, other.agentID));
-                    found.Add(new KeyValuePair<float, string>(dist, label + ", " + Mathf.RoundToInt(dist) + "m"));
+                    n1++;
+                    string s = other.isPlayer != 0 ? "Player" : ((other.agentRealName != null && other.agentRealName.Contains("(") ? other.agentRealName : other.agentName + " (" + other.agentRealName + ")") + " #" + idmini.For(other.agentName, other.agentID));
+                    found.Add(new KeyValuePair<float, string>(dist, s + ", " + Mathf.RoundToInt(dist) + "m"));
                 }
                 found.Sort((a, b) => a.Key.CompareTo(b.Key));
                 for (int i = 0; i < found.Count && i < 20; i++) parts.Add(found[i].Value);
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-NEARBY", ex, "NearbyPeople"); }
-            string result = parts.Count == 0 ? "nobody" : string.Join(". ", parts.ToArray());
-            Plugin.LogHyper("PROMPT-NEARBY", "people scanned=" + scanned + " within12m=" + within + " shown=" + parts.Count + " truncated=" + Math.Max(0, within - parts.Count) + " value=" + Plugin.Esc(result));
-            return result;
+            catch (Exception ex) { modmain.LogError("PROMPT-NEARBY", ex, "NearbyPeople"); }
+            string s1 = parts.Count == 0 ? "nobody" : string.Join(". ", parts.ToArray());
+            modmain.logh("PROMPT-NEARBY", "people scanned=" + n + " within12m=" + n1 + " shown=" + parts.Count + " truncated=" + Math.Max(0, n1 - parts.Count) + " value=" + modmain.Esc(s1));
+            var tmp57 = s1;
+            return tmp57;
         }
 
-        private static string NearbyObjects(Agent npc)
+        private static string nearobjs(Agent npc)
         {
             List<KeyValuePair<float, string>> items = new List<KeyValuePair<float, string>>();
             List<string> itemTypes = new List<string>();
             List<bool> itemTargetable = new List<bool>();
-            int scanned = 0;
-            int excluded = 0;
+            int n = 0;
+            int n1 = 0;
             try
             {
                 foreach (ObjectReal obj in GameController.gameController.objectRealList)
                 {
-                    scanned++;
-                    if (obj == null || obj.destroyed) { excluded++; continue; }
+                    n++;
+                    if (obj == null || obj.destroyed) { n1++; continue; }
                     string name = obj.objectName;
-                    if (string.IsNullOrEmpty(name)) { excluded++; continue; }
+                    if (string.IsNullOrEmpty(name)) { n1++; continue; }
                     string low = name.ToLowerInvariant();
-                    if (low == "wall" || low == "floor" || low.Contains("helper")) { excluded++; continue; }
+                    if (low == "wall" || low == "floor" || low.Contains("helper")) { n1++; continue; }
                     float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
                     if (dist > 25f) continue;
                     string tag = "";
@@ -5174,17 +5208,17 @@ namespace SorLlmNpc
                     {
                         foreach (InvItem inv in npc.inventory.InvItemList)
                         {
-                            bool match = (door != null && (inv.invItemName == "Key" || inv.invItemName == "KeyCard") && inv.invItemCount > 0 && (inv.chunks.Contains(door.startingChunk) || (door.startingSector != 0 && inv.sectors.Contains(door.startingSector)))) || (safeObj != null && inv.invItemName == "SafeCombination" && inv.invItemCount > 0 && inv.specificChunk == safeObj.startingChunk);
-                            if (match) { tag += " [your " + inv.invItemName + " matches]"; break; }
+                            bool ok1 = (door != null && (inv.invItemName == "Key" || inv.invItemName == "KeyCard") && inv.invItemCount > 0 && (inv.chunks.Contains(door.startingChunk) || (door.startingSector != 0 && inv.sectors.Contains(door.startingSector)))) || (safeObj != null && inv.invItemName == "SafeCombination" && inv.invItemCount > 0 && inv.specificChunk == safeObj.startingChunk);
+                            if (ok1) { tag += " [your " + inv.invItemName + " matches]"; break; }
                         }
                     }
-                    bool targetable = door != null || safeObj != null || name == "Chest" || name == "ChestBasic" || name == "Fridge" || name == "TrashCan" || name == "Crate" || name == "Locker" || name == "Desk" || name == "Shelf" || name == "Television" || low.Contains("switch") || low.Contains("button") || low.Contains("lever") || low.Contains("computer") || low.Contains("securitycam") || low.Contains("camera") || low.Contains("generator") || low.Contains("turret") || low.Contains("atm");
-                    items.Add(new KeyValuePair<float, string>(dist, ShortIds.Label(name, obj.GetInstanceID()) + tag + " - " + Mathf.RoundToInt(dist) + "m"));
+                    bool ok2 = door != null || safeObj != null || name == "Chest" || name == "ChestBasic" || name == "Fridge" || name == "TrashCan" || name == "Crate" || name == "Locker" || name == "Desk" || name == "Shelf" || name == "Television" || low.Contains("switch") || low.Contains("button") || low.Contains("lever") || low.Contains("computer") || low.Contains("securitycam") || low.Contains("camera") || low.Contains("generator") || low.Contains("turret") || low.Contains("atm");
+                    items.Add(new KeyValuePair<float, string>(dist, idmini.Label(name, obj.GetInstanceID()) + tag + " - " + Mathf.RoundToInt(dist) + "m"));
                     itemTypes.Add(low);
-                    itemTargetable.Add(targetable);
+                    itemTargetable.Add(ok2);
                 }
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-NEARBY", ex, "NearbyObjects"); }
+            catch (Exception ex) { modmain.LogError("PROMPT-NEARBY", ex, "NearbyObjects"); }
             List<int> order = new List<int>();
             for (int i = 0; i < items.Count; i++) order.Add(i);
             order.Sort((a, b) => items[a].Key.CompareTo(items[b].Key));
@@ -5195,10 +5229,10 @@ namespace SorLlmNpc
                 foreach (int idx in order)
                 {
                     if (!itemTargetable[idx] || chosen.Contains(idx)) continue;
-                    int typeCount;
-                    perType.TryGetValue(itemTypes[idx], out typeCount);
-                    if (typeCount >= perTypeCap) continue;
-                    perType[itemTypes[idx]] = typeCount + 1;
+                    int n2;
+                    perType.TryGetValue(itemTypes[idx], out n2);
+                    if (n2 >= perTypeCap) continue;
+                    perType[itemTypes[idx]] = n2 + 1;
                     chosen.Add(idx);
                     if (chosen.Count >= 24) break;
                 }
@@ -5213,22 +5247,23 @@ namespace SorLlmNpc
             List<string> parts = new List<string>();
             foreach (int idx in chosen) parts.Add(items[idx].Value);
             string result = items.Count == 0 ? "none" : string.Join(", ", parts.ToArray());
-            Plugin.LogHyper("PROMPT-NEARBY", "objects scanned=" + scanned + " excluded=" + excluded + " within25m=" + items.Count + " shown=" + parts.Count + " truncated=" + Math.Max(0, items.Count - parts.Count) + " value=" + Plugin.Esc(result));
-            return result;
+            modmain.logh("PROMPT-NEARBY", "objects scanned=" + n + " excluded=" + n1 + " within25m=" + items.Count + " shown=" + parts.Count + " truncated=" + Math.Max(0, items.Count - parts.Count) + " value=" + modmain.Esc(result));
+            var tmp58 = result;
+            return tmp58;
         }
 
-        private static bool IsInside(Agent npc)
+        private static bool insidechk(Agent npc)
         {
             try
             {
                 return npc.curTileData != null && npc.curTileData.chunkID > 0;
             }
-            catch (Exception ex) { Plugin.LogError("PROMPT-BUILD", ex, "IsInside"); return false; }
+            catch (Exception ex) { modmain.LogError("PROMPT-BUILD", ex, "IsInside"); return false; }
         }
 
     }
 
-    public class ParsedReply
+    public class replydata
     {
         public string Reply;
         public string Verb = "none";
@@ -5239,70 +5274,70 @@ namespace SorLlmNpc
         public int RelChange;
     }
 
-    public static class ReplyParser
+    public static class parse1
     {
-        private static readonly string[] ValidVerbs = { "none", "give", "drop", "follow", "follower", "invite", "receive", "stopfollow", "wait", "flee", "attack", "break", "steal", "unlock", "lockpick", "interact", "threaten", "leavetown", "grab", "release", "suicide", "discount", "haggle", "hack", "buyround", "befriend", "hostile", "hire", "ruckus", "gohere", "shakedown", "trade" };
+        private static readonly string[] okverblist = { "none", "give", "drop", "follow", "follower", "invite", "receive", "stopfollow", "wait", "flee", "attack", "break", "steal", "unlock", "lockpick", "interact", "threaten", "leavetown", "grab", "release", "suicide", "discount", "haggle", "hack", "buyround", "befriend", "hostile", "hire", "ruckus", "gohere", "shakedown", "trade" };
 
-        public static ParsedReply Parse(string raw)
+        public static replydata Parse(string raw)
         {
-            Plugin.LogHyper("PARSER", "begin rawNull=" + (raw == null) + " rawChars=" + (raw != null ? raw.Length : 0));
-            if (raw != null) Plugin.LogHyperBlock("PARSER-RAW", "parser input", raw);
+            modmain.logh("PARSER", "begin rawNull=" + (raw == null) + " rawChars=" + (raw != null ? raw.Length : 0));
+            if (raw != null) modmain.loghb("PARSER-RAW", "parser input", raw);
             if (string.IsNullOrEmpty(raw))
             {
-                Plugin.LogHyper("PARSER", "FAIL empty raw");
+                modmain.logh("PARSER", "FAIL empty raw");
                 return null;
             }
-            ParsedReply parsed = new ParsedReply();
-            bool foundReply = false;
-            bool foundVerb = false;
+            replydata parsed = new replydata();
+            bool ok1 = false;
+            bool ok2 = false;
             string[] lines = raw.Split('\n');
-            Plugin.LogHyper("PARSER", "lineCount=" + lines.Length + " validVerbs=[" + string.Join("|", ValidVerbs) + "]");
+            modmain.logh("PARSER", "lineCount=" + lines.Length + " validVerbs=[" + string.Join("|", okverblist) + "]");
             for (int lineIndex = 0; lineIndex < lines.Length; lineIndex++)
             {
-                string rawLine = lines[lineIndex];
-                string line = rawLine.Trim();
-                string lower = line.ToLowerInvariant();
-                Plugin.LogHyper("PARSER-LINE", "line " + (lineIndex + 1) + "/" + lines.Length + " raw=" + Plugin.Esc(rawLine) + " trimmed=" + Plugin.Esc(line));
-                if (lower.StartsWith("reply:"))
+                string s = lines[lineIndex];
+                string line = s.Trim();
+                string s1 = line.ToLowerInvariant();
+                modmain.logh("PARSER-LINE", "line " + (lineIndex + 1) + "/" + lines.Length + " raw=" + modmain.Esc(s) + " trimmed=" + modmain.Esc(line));
+                if (s1.StartsWith("reply:"))
                 {
                     parsed.Reply = line.Substring(6).Trim().Trim('"');
-                    foundReply = parsed.Reply.Length > 0;
+                    ok1 = parsed.Reply.Length > 0;
                 }
-                else if (lower.StartsWith("verb:"))
+                else if (s1.StartsWith("verb:"))
                 {
                     string verb = line.Substring(5).Trim().ToLowerInvariant();
                     string[] segments = verb.Split('>');
-                    bool allValid = segments.Length > 0 && segments.Length <= 5;
+                    bool chk = segments.Length > 0 && segments.Length <= 5;
                     foreach (string segment in segments)
                     {
                         string segmentVerb = segment.Split(':')[0].Trim();
                         bool segmentValid = false;
-                        foreach (string valid in ValidVerbs)
+                        foreach (string valid in okverblist)
                         {
                             if (segmentVerb == valid) segmentValid = true;
                         }
-                        if (!segmentValid) allValid = false;
+                        if (!segmentValid) chk = false;
                     }
-                    Plugin.LogHyper("PARSER", "verbLine=" + Plugin.Esc(verb) + " segments=" + segments.Length + " allValid=" + allValid);
-                    if (allValid)
+                    modmain.logh("PARSER", "verbLine=" + modmain.Esc(verb) + " segments=" + segments.Length + " allValid=" + chk);
+                    if (chk)
                     {
                         parsed.Verb = verb;
-                        foundVerb = true;
+                        ok2 = true;
                     }
                     else
                     {
-                        Plugin.LogHyper("PARSER", "verbLine rejected, foundVerb stays=" + foundVerb);
+                        modmain.logh("PARSER", "verbLine rejected, foundVerb stays=" + ok2);
                     }
                 }
-                else if (lower.StartsWith("target:"))
+                else if (s1.StartsWith("target:"))
                 {
                     parsed.Target = line.Substring(7).Trim();
                 }
-                else if (lower.StartsWith("amount:"))
+                else if (s1.StartsWith("amount:"))
                 {
                     int amount;
                     bool amountOk = int.TryParse(line.Substring(7).Trim(), out amount);
-                    Plugin.LogHyper("PARSER", "amount raw=" + Plugin.Esc(line.Substring(7).Trim()) + " parseOk=" + amountOk + " value=" + amount);
+                    modmain.logh("PARSER", "amount raw=" + modmain.Esc(line.Substring(7).Trim()) + " parseOk=" + amountOk + " value=" + amount);
                     if (amountOk)
                     {
                         parsed.Amount = Mathf.Clamp(amount, 1, 9999);
@@ -5310,11 +5345,11 @@ namespace SorLlmNpc
                         parsed.AmountSet = true;
                     }
                 }
-                else if (lower.StartsWith("relchange:"))
+                else if (s1.StartsWith("relchange:"))
                 {
                     int rel;
                     bool relOk = int.TryParse(line.Substring(10).Trim(), out rel);
-                    Plugin.LogHyper("PARSER", "relchange raw=" + Plugin.Esc(line.Substring(10).Trim()) + " parseOk=" + relOk + " value=" + rel);
+                    modmain.logh("PARSER", "relchange raw=" + modmain.Esc(line.Substring(10).Trim()) + " parseOk=" + relOk + " value=" + rel);
                     if (relOk)
                     {
                         parsed.RelChange = Mathf.Clamp(rel, -3, 3);
@@ -5322,13 +5357,13 @@ namespace SorLlmNpc
                 }
                 else if (line.Length > 0)
                 {
-                    Plugin.LogHyper("PARSER-LINE", "line " + (lineIndex + 1) + " UNRECOGNIZED ignored=" + Plugin.Esc(line));
+                    modmain.logh("PARSER-LINE", "line " + (lineIndex + 1) + " UNRECOGNIZED ignored=" + modmain.Esc(line));
                 }
             }
-            Plugin.LogHyper("PARSER", "fields foundReply=" + foundReply + " foundVerb=" + foundVerb + " parsedBeforeTruncate{" + Plugin.ParsedState(parsed) + "}");
-            if (!foundReply || !foundVerb)
+            modmain.logh("PARSER", "fields foundReply=" + ok1 + " foundVerb=" + ok2 + " parsedBeforeTruncate{" + modmain.parsestate(parsed) + "}");
+            if (!ok1 || !ok2)
             {
-                Plugin.LogHyper("PARSER", "FAIL missing reply/verb");
+                modmain.logh("PARSER", "FAIL missing reply/verb");
                 return null;
             }
             string filteredReply = parsed.Reply;
@@ -5342,18 +5377,19 @@ namespace SorLlmNpc
             }
             if (filteredReply != parsed.Reply)
             {
-                Plugin.LogHyper("PARSER", "reply post-filtered " + parsed.Reply.Length + "->" + filteredReply.Length + " chars");
+                modmain.logh("PARSER", "reply post-filtered " + parsed.Reply.Length + "->" + filteredReply.Length + " chars");
                 parsed.Reply = filteredReply;
             }
-            Plugin.LogHyper("PARSER", "OK parsed{" + Plugin.ParsedState(parsed) + "}");
-            return parsed;
+            modmain.logh("PARSER", "OK parsed{" + modmain.parsestate(parsed) + "}");
+            var tmp59 = parsed;
+            return tmp59;
         }
     }
 
-    public static class VerbExecutor
+    public static class doverb
     {
 
-        public static string InteractStateOf(ObjectReal target)
+        public static string useinfo(ObjectReal target)
         {
             if (target == null) return "unobservable";
             SwitchBasic switchBasic = target as SwitchBasic;
@@ -5362,14 +5398,15 @@ namespace SorLlmNpc
             if (alarmButton != null) return "alarmSwitchOn=" + alarmButton.switchOn;
             Door door = target as Door;
             if (door != null) return "doorOpen=" + door.open + " locked=" + door.locked;
-            return "unobservable";
+            string tmp60 = "unobservable";
+            return tmp60;
         }
 
-        public static void Execute(Agent npc, Sheet sheet, ParsedReply parsed, Plugin.QueueCheck check)
+        public static void Execute(Agent npc, npc1 sheet, replydata parsed, modmain.qcheck check)
         {
             GameController gc = GameController.gameController;
             Agent player = gc.playerAgent;
-            Plugin.LogHyper("EXECUTOR", "begin parsed{" + Plugin.ParsedState(parsed) + "} allowedVerbs=[" + string.Join("|", PromptBuilder.AllowedVerbs(sheet.ClassName)) + "] sheet{" + Plugin.SheetState(sheet) + "} npcBefore=" + Plugin.AgentState(npc) + " playerBefore=" + Plugin.AgentState(player) + " receiveEnabledBefore=" + Plugin.ReceiveEnabled);
+            modmain.logh("EXECUTOR", "begin parsed{" + modmain.parsestate(parsed) + "} allowedVerbs=[" + string.Join("|", promptstuff.okverbs(sheet.ClassName)) + "] sheet{" + modmain.npcinfo(sheet) + "} npcBefore=" + modmain.npcstate(npc) + " playerBefore=" + modmain.npcstate(player) + " receiveEnabledBefore=" + modmain.rcvon);
             try
             {
                 switch (parsed.Verb)
@@ -5380,58 +5417,58 @@ namespace SorLlmNpc
                         GiveItem(npc, player, parsed);
                         break;
                     case "trade":
-                        TradeProposal(npc, player, sheet, parsed);
+                        trdprop(npc, player, sheet, parsed);
                         break;
                     case "drop":
                         DropItem(npc, parsed);
                         break;
                     case "follow":
-                        ClearNearbyDoors(npc);
+                        cleardoors(npc);
                         npc.relationships.SetRel(player, "Aligned");
                         npc.job = "Follow"; npc.jobCode = jobType.Follow; npc.SetFollowing(player);
-                        PropagateHouseholdFriendly(npc, player);
-                        Plugin.LogHyper("EXECUTOR", "follow set job=" + npc.job + " rel=" + npc.relationships.GetRel(player));
+                        houseok(npc, player);
+                        modmain.logh("EXECUTOR", "follow set job=" + npc.job + " rel=" + npc.relationships.GetRel(player));
                         break;
                     case "follower":
-                        ClearNearbyDoors(npc);
-                        if (check.DebugBang && sheet.Rel < 14) { Plugin.LogHyper("REL", "follower debug jump sheetRel " + sheet.Rel + "->14 npc=" + npc.agentName + "/" + npc.agentID); sheet.Rel = 14; Plugin.SaveSheets(); }
-                        else if (sheet.Rel < 14) Plugin.LogHyper("REL", "follower no rel jump (normal chat) sheetRel=" + sheet.Rel + " npc=" + npc.agentName + "/" + npc.agentID);
+                        cleardoors(npc);
+                        if (check.DebugBang && sheet.Rel < 14) { modmain.logh("REL", "follower debug jump sheetRel " + sheet.Rel + "->14 npc=" + npc.agentName + "/" + npc.agentID); sheet.Rel = 14; modmain.savenpcs(); }
+                        else if (sheet.Rel < 14) modmain.logh("REL", "follower no rel jump (normal chat) sheetRel=" + sheet.Rel + " npc=" + npc.agentName + "/" + npc.agentID);
                         npc.relationships.SetRel(player, "Aligned");
                         npc.job = "Follow"; npc.jobCode = jobType.Follow; npc.SetFollowing(player);
-                        PropagateHouseholdFriendly(npc, player);
-                        Plugin.LogHyper("EXECUTOR", "follower set job=" + npc.job + " rel=" + npc.relationships.GetRel(player));
+                        houseok(npc, player);
+                        modmain.logh("EXECUTOR", "follower set job=" + npc.job + " rel=" + npc.relationships.GetRel(player));
                         break;
                     case "invite":
-                        ClearNearbyDoors(npc);
-                        int inviteAffected = 0;
+                        cleardoors(npc);
+                        int n = 0;
                         List<string> inviteNames = new List<string>();
                         foreach (Agent other in GameController.gameController.agentList)
                         {
                             if (other == null || other.dead || other.isPlayer != 0) continue;
-                            float inviteDist = Vector2.Distance(npc.tr.position, other.tr.position);
-                            if (inviteDist > 25f) continue;
-                            string inviteRelBefore = other.relationships.GetRel(player);
-                            if (inviteRelBefore == "Hateful" || inviteRelBefore == "Submissive") continue;
-                            if (inviteRelBefore != "Loyal" && inviteRelBefore != "Aligned" && inviteRelBefore != "Friendly") other.relationships.SetRel(player, "Friendly");
+                            float f1 = Vector2.Distance(npc.tr.position, other.tr.position);
+                            if (f1 > 25f) continue;
+                            string s = other.relationships.GetRel(player);
+                            if (s == "Hateful" || s == "Submissive") continue;
+                            if (s != "Loyal" && s != "Aligned" && s != "Friendly") other.relationships.SetRel(player, "Friendly");
                             if (other.opponent == player) other.opponent = null;
-                            inviteAffected++;
-                            inviteNames.Add(other.agentName + "/" + other.agentID + "@" + Plugin.F(inviteDist) + "m");
+                            n++;
+                            inviteNames.Add(other.agentName + "/" + other.agentID + "@" + modmain.F(f1) + "m");
                         }
-                        string inviteSelfRel = npc.relationships.GetRel(player);
-                        if (inviteSelfRel != "Loyal" && inviteSelfRel != "Aligned" && inviteSelfRel != "Friendly") npc.relationships.SetRel(player, "Friendly");
-                        Plugin.LogHyper("EXECUTOR", "invite affected=" + inviteAffected + " [" + string.Join(", ", inviteNames.ToArray()) + "] npcRel=" + npc.relationships.GetRel(player));
+                        string s1 = npc.relationships.GetRel(player);
+                        if (s1 != "Loyal" && s1 != "Aligned" && s1 != "Friendly") npc.relationships.SetRel(player, "Friendly");
+                        modmain.logh("EXECUTOR", "invite affected=" + n + " [" + string.Join(", ", inviteNames.ToArray()) + "] npcRel=" + npc.relationships.GetRel(player));
                         break;
                     case "receive":
-                        Plugin.ReceiveEnabled = true;
-                        Plugin.ReceiveAgentId = npc.agentID;
-                        Plugin.ReceiveAmount = parsed.AmountSet ? Mathf.Clamp(parsed.Amount, 1, 9999) : 0;
-                        Plugin.LogHyper("EXECUTOR", "receive enabled GiveItem button target=" + Plugin.Esc(parsed.Target) + " amount=" + parsed.Amount);
+                        modmain.rcvon = true;
+                        modmain.rcvid = npc.agentID;
+                        modmain.rcvamt = parsed.AmountSet ? Mathf.Clamp(parsed.Amount, 1, 9999) : 0;
+                        modmain.logh("EXECUTOR", "receive enabled GiveItem button target=" + modmain.Esc(parsed.Target) + " amount=" + parsed.Amount);
                         break;
                     case "stopfollow":
                         npc.job = "";
                         npc.brain.Goals.Clear();
                         npc.SetFollowing(null);
-                        Plugin.LogHyper("EXECUTOR", "stopfollow job cleared goals=" + npc.brain.Goals.Count);
+                        modmain.logh("EXECUTOR", "stopfollow job cleared goals=" + npc.brain.Goals.Count);
                         break;
                     case "wait":
                         npc.job = "";
@@ -5439,30 +5476,30 @@ namespace SorLlmNpc
                         npc.SetFollowing(null);
                         npc.brain.Goals.Clear();
                         npc.tempDontMove = true;
-                        Plugin.Instance.StartCoroutine(UnfreezeAfter(npc, 8f));
-                        Plugin.LogHyper("EXECUTOR", "wait tempDontMove=" + npc.tempDontMove);
+                        modmain.Instance.StartCoroutine(unfreeze1(npc, 8f));
+                        modmain.logh("EXECUTOR", "wait tempDontMove=" + npc.tempDontMove);
                         break;
                     case "flee":
                         GoalFlee flee = new GoalFlee();
                         flee.fleeingAgent = player;
-                        InitGoal(npc, flee);
+                        goalinit(npc, flee);
                         npc.brain.Goals.Insert(0, flee);
-                        Plugin.LogHyper("EXECUTOR", "flee goal inserted goals{" + Plugin.GoalsState(npc) + "}");
+                        modmain.logh("EXECUTOR", "flee goal inserted goals{" + modmain.goalsinfo(npc) + "}");
                         break;
                     case "attack":
-                        Agent victim = ResolveAgent(parsed.Target);
+                        Agent victim = findnpc(parsed.Target);
                         check.AttackVictim = victim;
-                        Plugin.LogHyper("EXECUTOR", "attack target=" + Plugin.Esc(parsed.Target) + " victim=" + Plugin.AgentState(victim));
+                        modmain.logh("EXECUTOR", "attack target=" + modmain.Esc(parsed.Target) + " victim=" + modmain.npcstate(victim));
                         if (victim != null)
                         {
                             npc.agentInteractions.Attack(npc, player, victim, true);
-                            Plugin.LogHyper("EXECUTOR", "attack vanilla called job=" + npc.job + " opponent=" + (npc.opponent != null ? npc.opponent.agentName : "none"));
+                            modmain.logh("EXECUTOR", "attack vanilla called job=" + npc.job + " opponent=" + (npc.opponent != null ? npc.opponent.agentName : "none"));
                         }
                         else
                         {
-                            Plugin.LogHyper("EXECUTOR", "attack target not a person, trying break object target=" + Plugin.Esc(parsed.Target));
-                            BreakObject(npc, parsed, check);
-                            if (check.BreakTarget == null) Plugin.LogTask("attack", false, "unresolved target=" + parsed.Target);
+                            modmain.logh("EXECUTOR", "attack target not a person, trying break object target=" + modmain.Esc(parsed.Target));
+                            smashit(npc, parsed, check);
+                            if (check.BreakTarget == null) modmain.logtsk("attack", false, "unresolved target=" + parsed.Target);
                         }
                         break;
                     case "unlock":
@@ -5472,73 +5509,73 @@ namespace SorLlmNpc
                         Unlock(npc, parsed, true);
                         break;
                     case "steal":
-                        Steal(npc, parsed);
+                        stealit(npc, parsed);
                         break;
                     case "discount":
-                        bool discountAllowed = new List<string>(PromptBuilder.AllowedVerbs(sheet.ClassName)).Contains("discount");
+                        bool ok1 = new List<string>(promptstuff.okverbs(sheet.ClassName)).Contains("discount");
                         int discountPercent = !parsed.AmountSet ? 25 : Mathf.Clamp(parsed.Amount, 1, 90);
                         string discountLabel;
                         string discountFailReason;
-                        List<string> discountScopeKeys = Plugin.DiscountScopeKeys(npc, parsed.Target, out discountLabel, out discountFailReason);
-                        Plugin.LogHyper("EXECUTOR", "discount classGate allowed=" + discountAllowed + " class=" + sheet.ClassName + " target=" + Plugin.Esc(parsed.Target) + " percentRequested=" + parsed.Amount + " percentApplied=" + discountPercent + " scopes=[" + string.Join(",", discountScopeKeys.ToArray()) + "]");
-                        if (!discountAllowed) { Plugin.LogTask("discount", false, "class gate blocked class=" + sheet.ClassName); break; }
+                        List<string> discountScopeKeys = modmain.DiscountScopeKeys(npc, parsed.Target, out discountLabel, out discountFailReason);
+                        modmain.logh("EXECUTOR", "discount classGate allowed=" + ok1 + " class=" + sheet.ClassName + " target=" + modmain.Esc(parsed.Target) + " percentRequested=" + parsed.Amount + " percentApplied=" + discountPercent + " scopes=[" + string.Join(",", discountScopeKeys.ToArray()) + "]");
+                        if (!ok1) { modmain.logtsk("discount", false, "class gate blocked class=" + sheet.ClassName); break; }
                         if (discountScopeKeys.Count == 0)
                         {
                             check.DiscountScopeKeys = discountScopeKeys;
                             check.DiscountFailReason = discountFailReason;
-                            Plugin.LogHyper("DISCOUNT", "rejected target=" + Plugin.Esc(parsed.Target) + " reason=" + Plugin.Esc(discountFailReason) + " seller=" + npc.agentName + "/" + npc.agentID);
-                            Plugin.LogTask("discount", false, discountFailReason);
+                            modmain.logh("DISCOUNT", "rejected target=" + modmain.Esc(parsed.Target) + " reason=" + modmain.Esc(discountFailReason) + " seller=" + npc.agentName + "/" + npc.agentID);
+                            modmain.logtsk("discount", false, discountFailReason);
                             break;
                         }
                         foreach (string scopeKey in discountScopeKeys)
                         {
-                            Plugin.Discounts[scopeKey] = discountPercent;
-                            Plugin.DiscountLabels[scopeKey] = discountLabel;
-                            Plugin.DiscountSetCounts[scopeKey] = (Plugin.DiscountSetCounts.ContainsKey(scopeKey) ? Plugin.DiscountSetCounts[scopeKey] : 0) + 1;
+                            modmain.Discounts[scopeKey] = discountPercent;
+                            modmain.DiscountLabels[scopeKey] = discountLabel;
+                            modmain.DiscountSetCounts[scopeKey] = (modmain.DiscountSetCounts.ContainsKey(scopeKey) ? modmain.DiscountSetCounts[scopeKey] : 0) + 1;
                         }
-                        Plugin.DiscountSellers[npc.agentID] = npc.agentName;
-                        Plugin.LogHyper("DISCOUNT", "set target=" + Plugin.Esc(parsed.Target) + " label=" + Plugin.Esc(discountLabel) + " percent=" + discountPercent + " scopes=[" + string.Join(",", discountScopeKeys.ToArray()) + "] seller=" + npc.agentName + "/" + npc.agentID);
+                        modmain.DiscountSellers[npc.agentID] = npc.agentName;
+                        modmain.logh("DISCOUNT", "set target=" + modmain.Esc(parsed.Target) + " label=" + modmain.Esc(discountLabel) + " percent=" + discountPercent + " scopes=[" + string.Join(",", discountScopeKeys.ToArray()) + "] seller=" + npc.agentName + "/" + npc.agentID);
                         break;
                     case "haggle":
-                        bool haggleAllowed = new List<string>(PromptBuilder.AllowedVerbs(sheet.ClassName)).Contains("haggle");
+                        bool haggleAllowed = new List<string>(promptstuff.okverbs(sheet.ClassName)).Contains("haggle");
                         int haggleAmount = Mathf.Clamp(parsed.Amount, 1, 9999);
-                        List<string> haggleTransactions = Plugin.HaggleTransactions(npc.agentName, parsed.Target);
-                        Plugin.LogHyper("EXECUTOR", "haggle classGate allowed=" + haggleAllowed + " class=" + sheet.ClassName + " target=" + Plugin.Esc(parsed.Target) + " amount=" + haggleAmount + " transactions=[" + string.Join(",", haggleTransactions.ToArray()) + "]");
-                        if (!haggleAllowed) { Plugin.LogTask("haggle", false, "class gate blocked class=" + sheet.ClassName); break; }
-                        if (haggleTransactions.Count == 0) { Plugin.LogTask("haggle", false, "no transaction mapped class=" + sheet.ClassName + " target=" + parsed.Target); break; }
-                        foreach (string txName in haggleTransactions) Plugin.PriceOverrides[npc.agentID + "|" + txName] = haggleAmount;
-                        Plugin.PriceOverrideSellers[npc.agentID] = npc.agentName;
-                        Plugin.PriceOverrideSetCounts[npc.agentID] = (Plugin.PriceOverrideSetCounts.ContainsKey(npc.agentID) ? Plugin.PriceOverrideSetCounts[npc.agentID] : 0) + 1;
-                        Plugin.LogHyper("HAGGLE", "set exact price $" + haggleAmount + " transactions=[" + string.Join(",", haggleTransactions.ToArray()) + "] seller=" + npc.agentName + "/" + npc.agentID);
+                        List<string> haggleTransactions = modmain.hagtxns(npc.agentName, parsed.Target);
+                        modmain.logh("EXECUTOR", "haggle classGate allowed=" + haggleAllowed + " class=" + sheet.ClassName + " target=" + modmain.Esc(parsed.Target) + " amount=" + haggleAmount + " transactions=[" + string.Join(",", haggleTransactions.ToArray()) + "]");
+                        if (!haggleAllowed) { modmain.logtsk("haggle", false, "class gate blocked class=" + sheet.ClassName); break; }
+                        if (haggleTransactions.Count == 0) { modmain.logtsk("haggle", false, "no transaction mapped class=" + sheet.ClassName + " target=" + parsed.Target); break; }
+                        foreach (string txName in haggleTransactions) modmain.PriceOverrides[npc.agentID + "|" + txName] = haggleAmount;
+                        modmain.PriceOverrideSellers[npc.agentID] = npc.agentName;
+                        modmain.PriceOverrideSetCounts[npc.agentID] = (modmain.PriceOverrideSetCounts.ContainsKey(npc.agentID) ? modmain.PriceOverrideSetCounts[npc.agentID] : 0) + 1;
+                        modmain.logh("HAGGLE", "set exact price $" + haggleAmount + " transactions=[" + string.Join(",", haggleTransactions.ToArray()) + "] seller=" + npc.agentName + "/" + npc.agentID);
                         break;
                     case "hack":
-                        bool hackAllowed = new List<string>(PromptBuilder.AllowedVerbs(sheet.ClassName)).Contains("hack");
-                        PlayfieldObject hackTarget = hackAllowed ? ResolveHackTarget(npc, parsed.Target) : null;
+                        bool hackAllowed = new List<string>(promptstuff.okverbs(sheet.ClassName)).Contains("hack");
+                        PlayfieldObject hackTarget = hackAllowed ? findhack(npc, parsed.Target) : null;
                         check.HackTarget = hackTarget;
                         check.HackPrevEmployer = npc.employer;
                         check.HackPrevCommander = npc.commander;
-                        Plugin.LogHyper("HACK", "classGate allowed=" + hackAllowed + " class=" + sheet.ClassName + " target=" + Plugin.Esc(parsed.Target) + " resolved=" + (hackTarget != null ? hackTarget.objectName + " pos=" + hackTarget.tr.position : "none") + " prevEmployer=" + (npc.employer != null ? npc.employer.agentName : "none"));
-                        if (!hackAllowed) { Plugin.LogTask("hack", false, "class gate blocked class=" + sheet.ClassName); break; }
-                        if (hackTarget == null) { Plugin.LogTask("hack", false, "target unresolved target=" + parsed.Target); break; }
+                        modmain.logh("HACK", "classGate allowed=" + hackAllowed + " class=" + sheet.ClassName + " target=" + modmain.Esc(parsed.Target) + " resolved=" + (hackTarget != null ? hackTarget.objectName + " pos=" + hackTarget.tr.position : "none") + " prevEmployer=" + (npc.employer != null ? npc.employer.agentName : "none"));
+                        if (!hackAllowed) { modmain.logtsk("hack", false, "class gate blocked class=" + sheet.ClassName); break; }
+                        if (hackTarget == null) { modmain.logtsk("hack", false, "target unresolved target=" + parsed.Target); break; }
                         npc.agentActive = true;
                         npc.tempDontMove = false;
-                        Plugin.RegisterActiveHack(npc, check.HackPrevEmployer, check.HackPrevCommander, hackTarget, check.Generation);
+                        modmain.hackreg(npc, check.HackPrevEmployer, check.HackPrevCommander, hackTarget, check.Generation);
                         npc.employer = player;
                         npc.commander = player;
                         npc.agentInteractions.HackSomething(npc, player, hackTarget);
-                        Plugin.LogHyper("HACK", "HackSomething called job=" + npc.job + " assignedObject=" + Plugin.ObjectState(npc.assignedObject) + " assignedAgent=" + (npc.assignedAgent != null ? npc.assignedAgent.agentName : "none") + " employerIsPlayer=" + (npc.employer == player));
+                        modmain.logh("HACK", "HackSomething called job=" + npc.job + " assignedObject=" + modmain.objinfo(npc.assignedObject) + " assignedAgent=" + (npc.assignedAgent != null ? npc.assignedAgent.agentName : "none") + " employerIsPlayer=" + (npc.employer == player));
                         break;
                     case "hire":
-                        Hire(npc, player, sheet, parsed);
+                        hirenpc(npc, player, sheet, parsed);
                         break;
                     case "ruckus":
-                        GoToSpot(npc, player, sheet, parsed, true, check);
+                        walkto(npc, player, sheet, parsed, true, check);
                         break;
                     case "gohere":
-                        GoToSpot(npc, player, sheet, parsed, false, check);
+                        walkto(npc, player, sheet, parsed, false, check);
                         break;
                     case "shakedown":
-                        ShakedownTarget(npc, player, sheet, parsed, check);
+                        shakedown1(npc, player, sheet, parsed, check);
                         break;
                     case "buyround":
                         BuyRound(npc, player);
@@ -5547,17 +5584,17 @@ namespace SorLlmNpc
                         InteractObject(npc, parsed, check);
                         break;
                     case "threaten":
-                        Threaten(npc, player, sheet, parsed);
+                        scarenpc(npc, player, sheet, parsed);
                         break;
                     case "leavetown":
-                        if (NormalizeTarget(parsed.Target).Contains("threat")) npc.agentInteractions.ThreatenLeaveTown(npc, player);
+                        if (tgtnorm(parsed.Target).Contains("threat")) npc.agentInteractions.ThreatenLeaveTown(npc, player);
                         else npc.agentInteractions.AskLeaveTown(npc, player);
-                        Plugin.LogHyper("EXECUTOR", "leavetown wantsToExit=" + npc.wantsToExit + " npc=" + Plugin.AgentState(npc));
+                        modmain.logh("EXECUTOR", "leavetown wantsToExit=" + npc.wantsToExit + " npc=" + modmain.npcstate(npc));
                         break;
                     case "release":
-                        Agent slave = ResolveAgent(parsed.Target);
+                        Agent slave = findnpc(parsed.Target);
                         check.ReleaseTarget = slave;
-                        Plugin.LogHyper("EXECUTOR", "release target=" + Plugin.Esc(parsed.Target) + " slave=" + Plugin.AgentState(slave));
+                        modmain.logh("EXECUTOR", "release target=" + modmain.Esc(parsed.Target) + " slave=" + modmain.npcstate(slave));
                         if (slave != null)
                         {
                             slave.slaveOwners.Clear();
@@ -5569,88 +5606,88 @@ namespace SorLlmNpc
                         break;
                     case "suicide":
                         bool suicideAllowed = npc.slaveOwners.Count > 0 || npc.enslavedByPlayer;
-                        Plugin.LogHyper("EXECUTOR", "suicide gate allowed=" + suicideAllowed + " slaveOwners=" + npc.slaveOwners.Count + " enslavedByPlayer=" + npc.enslavedByPlayer + " healthBefore=" + Plugin.F(npc.health));
+                        modmain.logh("EXECUTOR", "suicide gate allowed=" + suicideAllowed + " slaveOwners=" + npc.slaveOwners.Count + " enslavedByPlayer=" + npc.enslavedByPlayer + " healthBefore=" + modmain.F(npc.health));
                         if (suicideAllowed)
                         {
                             npc.health = 0f;
                         }
                         break;
                     case "break":
-                        BreakObject(npc, parsed, check);
+                        smashit(npc, parsed, check);
                         break;
                     case "grab":
-                        GrabFloorItem(npc, parsed, check);
+                        grabitem(npc, parsed, check);
                         break;
                     case "befriend":
                         string befriendRel = npc.relationships.GetRel(player);
                         if (befriendRel != "Loyal" && befriendRel != "Aligned") npc.relationships.SetRel(player, "Friendly");
                         if (npc.opponent == player) npc.opponent = null;
-                        PropagateHouseholdFriendly(npc, player);
-                        Plugin.LogHyper("EXECUTOR", "befriend rel=" + npc.relationships.GetRel(player));
+                        houseok(npc, player);
+                        modmain.logh("EXECUTOR", "befriend rel=" + npc.relationships.GetRel(player));
                         break;
                     case "hostile":
                         check.AttackVictim = player;
-                        Plugin.SetHostile(npc);
+                        modmain.SetHostile(npc);
                         npc.agentInteractions.Attack(npc, player, player, true);
-                        Plugin.LogHyper("EXECUTOR", "hostile attack player called npc=" + Plugin.AgentState(npc));
+                        modmain.logh("EXECUTOR", "hostile attack player called npc=" + modmain.npcstate(npc));
                         break;
                     default:
-                        Plugin.LogHyper("EXECUTOR", "UNKNOWN verb no-op verb=" + Plugin.Esc(parsed.Verb));
-                        Plugin.LogTask(parsed.Verb, false, "unknown verb in executor");
+                        modmain.logh("EXECUTOR", "UNKNOWN verb no-op verb=" + modmain.Esc(parsed.Verb));
+                        modmain.logtsk(parsed.Verb, false, "unknown verb in executor");
                         break;
                 }
             }
             catch (Exception ex)
             {
-                Plugin.Instance.LogWarning("Verb " + parsed.Verb + " failed: " + ex.Message);
-                Plugin.LogTask(parsed.Verb, false, ex.Message);
-                Plugin.LogError("EXECUTOR", ex, "verb=" + parsed.Verb + " target=" + parsed.Target);
+                modmain.Instance.LogWarning("Verb " + parsed.Verb + " failed: " + ex.Message);
+                modmain.logtsk(parsed.Verb, false, ex.Message);
+                modmain.LogError("EXECUTOR", ex, "verb=" + parsed.Verb + " target=" + parsed.Target);
             }
-            Plugin.LogHyper("EXECUTOR", "end verb=" + parsed.Verb + " receiveEnabledAfter=" + Plugin.ReceiveEnabled + " pendingBreak=" + Plugin.ObjectState(check.BreakTarget) + " pendingGrab=" + Plugin.ItemState(check.GrabItem) + " npcAfter=" + Plugin.AgentState(npc) + " playerAfter=" + Plugin.AgentState(player));
+            modmain.logh("EXECUTOR", "end verb=" + parsed.Verb + " receiveEnabledAfter=" + modmain.rcvon + " pendingBreak=" + modmain.objinfo(check.BreakTarget) + " pendingGrab=" + modmain.iteminfo(check.GrabItem) + " npcAfter=" + modmain.npcstate(npc) + " playerAfter=" + modmain.npcstate(player));
         }
 
-        private static System.Collections.IEnumerator UnfreezeAfter(Agent npc, float seconds)
+        private static System.Collections.IEnumerator unfreeze1(Agent npc, float seconds)
         {
-            int gen = Plugin.QueueGenerations.ContainsKey(npc.agentID) ? Plugin.QueueGenerations[npc.agentID] : 0;
+            int gen = modmain.QueueGenerations.ContainsKey(npc.agentID) ? modmain.QueueGenerations[npc.agentID] : 0;
             yield return new WaitForSeconds(seconds);
-            if (npc != null && (gen == 0 || (Plugin.QueueGenerations.ContainsKey(npc.agentID) && Plugin.QueueGenerations[npc.agentID] == gen))) npc.tempDontMove = false;
+            if (npc != null && (gen == 0 || (modmain.QueueGenerations.ContainsKey(npc.agentID) && modmain.QueueGenerations[npc.agentID] == gen))) npc.tempDontMove = false;
         }
 
-        public static void PropagateHouseholdFriendly(Agent npc, Agent player)
+        public static void houseok(Agent npc, Agent player)
         {
-            int affected = 0;
+            int n = 0;
             List<string> names = new List<string>();
             foreach (Agent other in GameController.gameController.agentList)
             {
                 if (other == null || other.dead || other.isPlayer != 0 || other == npc) continue;
                 if (other.agentName == "ObjectAgent" || other.zombified) continue;
-                bool sameChunk = npc.startingChunk != 0 && other.startingChunk == npc.startingChunk;
-                if (!sameChunk) continue;
-                string relBefore = other.relationships.GetRel(player);
-                if (relBefore == "Hateful" || relBefore == "Submissive") continue;
-                if (relBefore != "Loyal" && relBefore != "Aligned" && relBefore != "Friendly") other.relationships.SetRel(player, "Friendly");
+                bool ok1 = npc.startingChunk != 0 && other.startingChunk == npc.startingChunk;
+                if (!ok1) continue;
+                string s = other.relationships.GetRel(player);
+                if (s == "Hateful" || s == "Submissive") continue;
+                if (s != "Loyal" && s != "Aligned" && s != "Friendly") other.relationships.SetRel(player, "Friendly");
                 if (other.opponent == player) other.opponent = null;
-                affected++;
-                names.Add(other.agentName + "/" + other.agentID + " rel " + relBefore + "->" + other.relationships.GetRel(player));
+                n++;
+                names.Add(other.agentName + "/" + other.agentID + " rel " + s + "->" + other.relationships.GetRel(player));
             }
-            Plugin.LogHyper("EXECUTOR", "household friendly npc=" + npc.agentName + "/" + npc.agentID + " chunk=" + npc.startingChunk + " owner=" + npc.ownerID + " affected=" + affected + " [" + string.Join(", ", names.ToArray()) + "]");
+            modmain.logh("EXECUTOR", "household friendly npc=" + npc.agentName + "/" + npc.agentID + " chunk=" + npc.startingChunk + " owner=" + npc.ownerID + " affected=" + n + " [" + string.Join(", ", names.ToArray()) + "]");
         }
 
         private static void BuyRound(Agent npc, Agent player)
         {
             if (!npc.agentName.ToLowerInvariant().Contains("bartender"))
             {
-                Plugin.LogTask("buyround", false, "not a bartender class=" + npc.agentName);
+                modmain.logtsk("buyround", false, "not a bartender class=" + npc.agentName);
                 return;
             }
             Agent previousInteracting = npc.interactingAgent;
-            bool previousSomeoneInteracting = npc.someoneInteracting;
+            bool ok1 = npc.someoneInteracting;
             try
             {
                 npc.interactingAgent = player;
-                Plugin.BuyRoundAgentId = npc.agentID;
-                Plugin.BuyRoundDone = false;
-                int eligible = 0;
+                modmain.buyroundnpc = npc.agentID;
+                modmain.buyroundok = false;
+                int n = 0;
                 foreach (Agent other in GameController.gameController.agentList)
                 {
                     if (other == null || other == npc || other.dead || other.zombified || other.prisoner != 0) continue;
@@ -5659,81 +5696,81 @@ namespace SorLlmNpc
                     string rel = other.relationships.GetRel(player);
                     if (rel == "Hateful" || rel == "Aligned" || rel == "Loyal" || rel == "Submissive") continue;
                     if (other.statusEffects.hasTrait("BloodRestoresHealth") || other.statusEffects.hasTrait("OilRestoresHealth")) continue;
-                    eligible++;
+                    n++;
                 }
-                int cost = npc.determineMoneyCost(eligible, "BuyRound");
-                int playerMoney = PromptBuilder.MoneyOf(player);
-                Plugin.LogHyper("BUYROUND", "bartender=" + npc.agentName + "/" + npc.agentID + " eligible=" + eligible + " cost=" + cost + " playerMoney=" + playerMoney);
-                if (eligible == 0)
+                int cost = npc.determineMoneyCost(n, "BuyRound");
+                int n1 = promptstuff.getcash(player);
+                modmain.logh("BUYROUND", "bartender=" + npc.agentName + "/" + npc.agentID + " eligible=" + n + " cost=" + cost + " playerMoney=" + n1);
+                if (n == 0)
                 {
-                    Plugin.LogTask("buyround", false, "nobody eligible in chunk");
+                    modmain.logtsk("buyround", false, "nobody eligible in chunk");
                     return;
                 }
-                if (playerMoney < cost)
+                if (n1 < cost)
                 {
-                    Plugin.LogTask("buyround", false, "player cannot afford cost=" + cost + " money=" + playerMoney);
+                    modmain.logtsk("buyround", false, "player cannot afford cost=" + cost + " money=" + n1);
                     npc.Say("That'll be $" + cost + ", you ain't got it.");
                     return;
                 }
-                int takenRound = cost > 0 ? Plugin.SubtractMoney(player, cost) : 0;
-                if (takenRound != cost)
+                int n2 = cost > 0 ? modmain.moneytake(player, cost) : 0;
+                if (n2 != cost)
                 {
-                    if (takenRound > 0) Plugin.AddMoney(player, takenRound);
+                    if (n2 > 0) modmain.money1(player, n2);
                     player.inventory.MoneyCheck();
-                    Plugin.LogTask("buyround", false, "money subtract mismatch taken=" + takenRound + " cost=" + cost);
+                    modmain.logtsk("buyround", false, "money subtract mismatch taken=" + n2 + " cost=" + cost);
                     return;
                 }
                 player.inventory.MoneyCheck();
                 npc.agentInteractions.BuyRound(npc, player);
-                Plugin.BuyRoundDone = true;
-                Plugin.LogHyper("BUYROUND", "done costPaid=" + cost + " playerMoneyAfter=" + PromptBuilder.MoneyOf(player));
+                modmain.buyroundok = true;
+                modmain.logh("BUYROUND", "done costPaid=" + cost + " playerMoneyAfter=" + promptstuff.getcash(player));
             }
             finally
             {
                 npc.interactingAgent = previousInteracting == player ? null : previousInteracting;
-                npc.someoneInteracting = previousInteracting == player ? false : previousSomeoneInteracting;
+                npc.someoneInteracting = previousInteracting == player ? false : ok1;
             }
         }
 
-        private static bool VerbAllowed(Sheet sheet, string verb)
+        private static bool verbok(npc1 sheet, string verb)
         {
-            return new List<string>(PromptBuilder.AllowedVerbs(sheet.ClassName)).Contains(verb);
+            return new List<string>(promptstuff.okverbs(sheet.ClassName)).Contains(verb);
         }
 
-        private static void Hire(Agent npc, Agent player, Sheet sheet, ParsedReply parsed)
+        private static void hirenpc(Agent npc, Agent player, npc1 sheet, replydata parsed)
         {
-            bool allowed = VerbAllowed(sheet, "hire");
+            bool ok1 = verbok(sheet, "hire");
             string c = (sheet.ClassName ?? "").ToLowerInvariant();
-            bool assistClass = c == "hacker" || c == "hobo" || c == "thief";
-            List<string> tx = Plugin.HaggleTransactions(npc.agentName, "hire");
-            string txName = tx.Count > 0 ? tx[0] : "";
-            int overridePrice = 0;
-            bool hasOverride = txName != "" && Plugin.PriceOverrides.TryGetValue(npc.agentID + "|" + txName, out overridePrice);
+            bool ok2 = c == "hacker" || c == "hobo" || c == "thief";
+            List<string> tx = modmain.hagtxns(npc.agentName, "hire");
+            string s = tx.Count > 0 ? tx[0] : "";
+            int n = 0;
+            bool chk = s != "" && modmain.PriceOverrides.TryGetValue(npc.agentID + "|" + s, out n);
             Agent previousInteracting = npc.interactingAgent;
             bool previousSomeoneInteracting = npc.someoneInteracting;
             try
             {
                 npc.interactingAgent = player;
-                int price = hasOverride ? overridePrice : (c == "gorilla" ? 6789 : (txName != "" ? npc.determineMoneyCost(txName) : 0));
-                Plugin.LogHyper("HIRE", "classGate allowed=" + allowed + " class=" + sheet.ClassName + " assistClass=" + assistClass + " transaction=" + txName + " price=" + price + " haggleOverride=" + hasOverride + " employerBefore=" + (npc.employer != null ? npc.employer.agentName : "none"));
-                if (!allowed) { Plugin.LogTask("hire", false, "class gate blocked class=" + sheet.ClassName); return; }
-                if (npc.employer == player && !Plugin.ActiveHacks.ContainsKey(npc.agentID)) { Plugin.LogHyper("HIRE", "already employed by player npc=" + npc.agentName + "/" + npc.agentID); return; }
-                if (assistClass)
+                int price = chk ? n : (c == "gorilla" ? 6789 : (s != "" ? npc.determineMoneyCost(s) : 0));
+                modmain.logh("HIRE", "classGate allowed=" + ok1 + " class=" + sheet.ClassName + " assistClass=" + ok2 + " transaction=" + s + " price=" + price + " haggleOverride=" + chk + " employerBefore=" + (npc.employer != null ? npc.employer.agentName : "none"));
+                if (!ok1) { modmain.logtsk("hire", false, "class gate blocked class=" + sheet.ClassName); return; }
+                if (npc.employer == player && !modmain.ActiveHacks.ContainsKey(npc.agentID)) { modmain.logh("HIRE", "already employed by player npc=" + npc.agentName + "/" + npc.agentID); return; }
+                if (ok2)
                 {
                     int numFollowing = npc.FindNumFollowing(player);
                     bool flag = (player.statusEffects.hasTrait("MoreFollowers") && numFollowing < 3) || (player.statusEffects.hasTrait("ZombieArmy") && numFollowing < 5) || numFollowing < 1;
                     if (player.statusEffects.hasTrait("NoFollowers")) flag = false;
-                    Plugin.LogHyper("HIRE", "assist qualify flag=" + flag + " numFollowing=" + numFollowing);
-                    if (!flag) { npc.SayDialogue("WontJoinB"); Plugin.LogTask("hire", false, "follower limit or NoFollowers"); return; }
-                    if (!npc.moneySuccess(price)) { Plugin.LogTask("hire", false, "payment failed price=" + price); return; }
+                    modmain.logh("HIRE", "assist qualify flag=" + flag + " numFollowing=" + numFollowing);
+                    if (!flag) { npc.SayDialogue("WontJoinB"); modmain.logtsk("hire", false, "follower limit or NoFollowers"); return; }
+                    if (!npc.moneySuccess(price)) { modmain.logtsk("hire", false, "payment failed price=" + price); return; }
                     npc.agentInteractions.AssistMe(npc, player);
                 }
                 else
                 {
                     npc.agentInteractions.QualifyHireAsProtection(npc, player, price);
                 }
-                if (npc.employer == player && hasOverride && Plugin.PriceOverrides.Remove(npc.agentID + "|" + txName)) Plugin.LogHyper("HIRE", "cleared hire price override after hire tx=" + txName);
-                Plugin.LogHyper("HIRE", "called npc=" + npc.agentName + "/" + npc.agentID + " job=" + npc.job + " employerIsPlayer=" + (npc.employer == player));
+                if (npc.employer == player && chk && modmain.PriceOverrides.Remove(npc.agentID + "|" + s)) modmain.logh("HIRE", "cleared hire price override after hire tx=" + s);
+                modmain.logh("HIRE", "called npc=" + npc.agentName + "/" + npc.agentID + " job=" + npc.job + " employerIsPlayer=" + (npc.employer == player));
             }
             finally
             {
@@ -5742,62 +5779,62 @@ namespace SorLlmNpc
             }
         }
 
-        private static bool ResolveSpot(Agent npc, string target, out Vector3 pos)
+        private static bool findspot(Agent npc, string target, out Vector3 pos)
         {
             pos = Vector3.zero;
-            if (IsNoneTarget(target)) return false;
-            string wanted = NormalizeTarget(target);
+            if (nonetgt(target)) return false;
+            string s = tgtnorm(target);
             Agent player = GameController.gameController.playerAgent;
-            if (wanted == "player" || wanted == "me" || wanted == "here")
+            if (s == "player" || s == "me" || s == "here")
             {
                 if (player == null) return false;
                 pos = player.tr.position;
                 return true;
             }
-            Agent agentTarget = ResolveAgent(target);
+            Agent agentTarget = findnpc(target);
             if (agentTarget != null && Vector2.Distance(npc.tr.position, agentTarget.tr.position) <= 30f)
             {
                 pos = agentTarget.tr.position;
                 return true;
             }
             ObjectReal best = null;
-            float bestDist = float.MaxValue;
+            float f1 = float.MaxValue;
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
                 if (obj == null || obj.destroyed) continue;
-                string label = NormalizeTarget(ShortIds.Label(obj.objectName, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(obj.objectName, obj.GetInstanceID()));
-                string name = NormalizeTarget(obj.objectName);
-                if (label != wanted && shortLabel != wanted && name != wanted) continue;
+                string s1 = tgtnorm(idmini.Label(obj.objectName, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(obj.objectName, obj.GetInstanceID()));
+                string name = tgtnorm(obj.objectName);
+                if (s1 != s && s2 != s && name != s) continue;
                 float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
-                if (dist < bestDist) { bestDist = dist; best = obj; }
+                if (dist < f1) { f1 = dist; best = obj; }
             }
-            if (best != null && bestDist <= 30f)
+            if (best != null && f1 <= 30f)
             {
                 pos = best.tr.position;
-                Plugin.LogHyper("TARGET-SPOT", "target=" + Plugin.Esc(target) + " resolved object=" + best.objectName + " dist=" + Plugin.F(bestDist));
+                modmain.logh("TARGET-SPOT", "target=" + modmain.Esc(target) + " resolved object=" + best.objectName + " dist=" + modmain.F(f1));
                 return true;
             }
-            Plugin.LogHyper("TARGET-SPOT", "target=" + Plugin.Esc(target) + " unresolved or beyond 30m bestDist=" + (best != null ? Plugin.F(bestDist) : "none"));
+            modmain.logh("TARGET-SPOT", "target=" + modmain.Esc(target) + " unresolved or beyond 30m bestDist=" + (best != null ? modmain.F(f1) : "none"));
             return false;
         }
 
-        private static void GoToSpot(Agent npc, Agent player, Sheet sheet, ParsedReply parsed, bool ruckus, Plugin.QueueCheck check)
+        private static void walkto(Agent npc, Agent player, npc1 sheet, replydata parsed, bool ruckus, modmain.qcheck check)
         {
             string verb = ruckus ? "ruckus" : "gohere";
-            bool allowed = VerbAllowed(sheet, verb);
+            bool ok1 = verbok(sheet, verb);
             Vector3 pos = Vector3.zero;
-            bool resolved = allowed && ResolveSpot(npc, parsed.Target, out pos);
-            if (!resolved && ruckus && allowed && IsNoneTarget(parsed.Target))
+            bool ok2 = ok1 && findspot(npc, parsed.Target, out pos);
+            if (!ok2 && ruckus && ok1 && nonetgt(parsed.Target))
             {
                 pos = npc.tr.position;
-                resolved = true;
+                ok2 = true;
             }
-            check.GoResolved = resolved;
-            check.GoPos = resolved ? pos : Vector3.zero;
-            Plugin.LogHyper("EXECUTOR", verb + " classGate allowed=" + allowed + " class=" + sheet.ClassName + " target=" + Plugin.Esc(parsed.Target) + " resolved=" + resolved + " pos=" + check.GoPos);
-            if (!allowed) { Plugin.LogTask(verb, false, "class gate blocked class=" + sheet.ClassName); return; }
-            if (!resolved) { Plugin.LogTask(verb, false, "target unresolved target=" + parsed.Target); return; }
+            check.GoResolved = ok2;
+            check.GoPos = ok2 ? pos : Vector3.zero;
+            modmain.logh("EXECUTOR", verb + " classGate allowed=" + ok1 + " class=" + sheet.ClassName + " target=" + modmain.Esc(parsed.Target) + " resolved=" + ok2 + " pos=" + check.GoPos);
+            if (!ok1) { modmain.logtsk(verb, false, "class gate blocked class=" + sheet.ClassName); return; }
+            if (!ok2) { modmain.logtsk(verb, false, "target unresolved target=" + parsed.Target); return; }
             npc.agentActive = true;
             npc.tempDontMove = false;
             check.PrevCommander = npc.commander;
@@ -5805,48 +5842,48 @@ namespace SorLlmNpc
             npc.commander = player;
             if (ruckus) npc.agentInteractions.CauseRuckus(npc, player, pos);
             else npc.agentInteractions.GoHere(npc, player, pos);
-            Plugin.LogHyper("EXECUTOR", verb + " vanilla called job=" + npc.job + " assignedPos=" + npc.assignedPos);
+            modmain.logh("EXECUTOR", verb + " vanilla called job=" + npc.job + " assignedPos=" + npc.assignedPos);
         }
 
-        private static void ShakedownTarget(Agent npc, Agent player, Sheet sheet, ParsedReply parsed, Plugin.QueueCheck check)
+        private static void shakedown1(Agent npc, Agent player, npc1 sheet, replydata parsed, modmain.qcheck check)
         {
-            bool allowed = VerbAllowed(sheet, "shakedown");
-            Agent victim = allowed ? ResolveAgent(parsed.Target) : null;
+            bool ok1 = verbok(sheet, "shakedown");
+            Agent victim = ok1 ? findnpc(parsed.Target) : null;
             if (victim == player || victim == npc) victim = null;
             if (victim != null && Vector2.Distance(npc.tr.position, victim.tr.position) > 30f)
             {
-                Plugin.LogHyper("EXECUTOR", "shakedown victim beyond 30m victim=" + victim.agentName + " dist=" + Plugin.F(Vector2.Distance(npc.tr.position, victim.tr.position)));
+                modmain.logh("EXECUTOR", "shakedown victim beyond 30m victim=" + victim.agentName + " dist=" + modmain.F(Vector2.Distance(npc.tr.position, victim.tr.position)));
                 victim = null;
             }
             check.ShakedownVictim = victim;
-            Plugin.LogHyper("EXECUTOR", "shakedown classGate allowed=" + allowed + " class=" + sheet.ClassName + " target=" + Plugin.Esc(parsed.Target) + " victim=" + Plugin.AgentState(victim) + " canShakeDown=" + (victim != null && victim.CanShakeDown()) + " alreadyShookDown=" + (victim != null && victim.oma.shookDown));
-            if (!allowed) { Plugin.LogTask("shakedown", false, "class gate blocked class=" + sheet.ClassName); return; }
-            if (victim == null) { Plugin.LogTask("shakedown", false, "target unresolved target=" + parsed.Target); return; }
-            if (victim.oma.shookDown || !victim.CanShakeDown()) { Plugin.LogTask("shakedown", false, "victim cannot be shaken down shookDown=" + victim.oma.shookDown + " canShakeDown=" + victim.CanShakeDown()); check.ShakedownVictim = null; return; }
+            modmain.logh("EXECUTOR", "shakedown classGate allowed=" + ok1 + " class=" + sheet.ClassName + " target=" + modmain.Esc(parsed.Target) + " victim=" + modmain.npcstate(victim) + " canShakeDown=" + (victim != null && victim.CanShakeDown()) + " alreadyShookDown=" + (victim != null && victim.oma.shookDown));
+            if (!ok1) { modmain.logtsk("shakedown", false, "class gate blocked class=" + sheet.ClassName); return; }
+            if (victim == null) { modmain.logtsk("shakedown", false, "target unresolved target=" + parsed.Target); return; }
+            if (victim.oma.shookDown || !victim.CanShakeDown()) { modmain.logtsk("shakedown", false, "victim cannot be shaken down shookDown=" + victim.oma.shookDown + " canShakeDown=" + victim.CanShakeDown()); check.ShakedownVictim = null; return; }
             npc.agentActive = true;
             npc.tempDontMove = false;
             npc.assignedPos = victim.tr.position;
             npc.agentInteractions.GoHere(npc, player, victim.tr.position);
-            Plugin.LogHyper("EXECUTOR", "shakedown GoHere issued job=" + npc.job + " victim=" + victim.agentName + "/" + victim.agentID);
+            modmain.logh("EXECUTOR", "shakedown GoHere issued job=" + npc.job + " victim=" + victim.agentName + "/" + victim.agentID);
         }
 
-        private static void Threaten(Agent npc, Agent player, Sheet sheet, ParsedReply parsed)
+        private static void scarenpc(Agent npc, Agent player, npc1 sheet, replydata parsed)
         {
-            string targetNorm = NormalizeTarget(parsed.Target);
-            if (targetNorm.Contains("leavetown") || targetNorm.Contains("town"))
+            string s = tgtnorm(parsed.Target);
+            if (s.Contains("leavetown") || s.Contains("town"))
             {
                 npc.agentInteractions.ThreatenLeaveTown(npc, player);
-                Plugin.LogHyper("EXECUTOR", "threaten leavetown wantsToExit=" + npc.wantsToExit);
+                modmain.logh("EXECUTOR", "threaten leavetown wantsToExit=" + npc.wantsToExit);
                 return;
             }
-            int roll = Plugin.Rng.Next(1, 11);
-            int threshold = sheet.Charisma - 2;
-            Plugin.LogHyper("EXECUTOR", "threaten roll=" + roll + " threshold=" + threshold + " stubbornness=" + sheet.Charisma + " rel=" + sheet.Rel);
-            if (roll > threshold)
+            int roll = modmain.rng1.Next(1, 11);
+            int n = sheet.Charisma - 2;
+            modmain.logh("EXECUTOR", "threaten roll=" + roll + " threshold=" + n + " stubbornness=" + sheet.Charisma + " rel=" + sheet.Rel);
+            if (roll > n)
             {
                 GoalFlee flee = new GoalFlee();
                 flee.fleeingAgent = player;
-                InitGoal(npc, flee);
+                goalinit(npc, flee);
                 npc.brain.Goals.Insert(0, flee);
                 npc.SayDialogue("ThreatenedScaredLeaveTown", true);
             }
@@ -5857,196 +5894,196 @@ namespace SorLlmNpc
             }
         }
 
-        private static void InteractObject(Agent npc, ParsedReply parsed, Plugin.QueueCheck check)
+        private static void InteractObject(Agent npc, replydata parsed, modmain.qcheck check)
         {
-            if (IsNoneTarget(parsed.Target))
+            if (nonetgt(parsed.Target))
             {
-                Plugin.LogTask("interact", false, "no target");
+                modmain.logtsk("interact", false, "no target");
                 return;
             }
-            string wanted = NormalizeTarget(parsed.Target);
+            string s = tgtnorm(parsed.Target);
             ObjectReal best = null;
-            float bestDist = 999f;
+            float f1 = 999f;
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
                 if (obj == null || string.IsNullOrEmpty(obj.objectName) || obj.destroyed) continue;
                 float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
                 if (dist > 30f) continue;
-                string label = NormalizeTarget(ShortIds.Label(obj.objectName, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(obj.objectName, obj.GetInstanceID()));
-                string oldLabel = NormalizeTarget(obj.objectName + " (" + obj.GetInstanceID() + ")");
-                string name = NormalizeTarget(obj.objectName);
+                string s1 = tgtnorm(idmini.Label(obj.objectName, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(obj.objectName, obj.GetInstanceID()));
+                string str = tgtnorm(obj.objectName + " (" + obj.GetInstanceID() + ")");
+                string name = tgtnorm(obj.objectName);
                 bool wantedHasId = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) wantedHasId = true;
-                bool match = wantedHasId ? ((label == wanted || shortLabel == wanted) || oldLabel == wanted) : (name == wanted || name.Contains(wanted) || wanted.Contains(name));
-                if (!match && (wanted == "switch" || wanted == "button" || wanted == "lever") && (name.Contains("switch") || name.Contains("button") || name.Contains("lever"))) match = true;
-                if (match && dist < bestDist) { best = obj; bestDist = dist; }
+                foreach (char wc in s) if (char.IsDigit(wc)) wantedHasId = true;
+                bool match = wantedHasId ? ((s1 == s || s2 == s) || str == s) : (name == s || name.Contains(s) || s.Contains(name));
+                if (!match && (s == "switch" || s == "button" || s == "lever") && (name.Contains("switch") || name.Contains("button") || name.Contains("lever"))) match = true;
+                if (match && dist < f1) { best = obj; f1 = dist; }
             }
-            Plugin.LogHyper("TARGET-INTERACT", "target=" + Plugin.Esc(parsed.Target) + " chosen=" + Plugin.ObjectState(best) + " dist=" + Plugin.F(bestDist));
+            modmain.logh("TARGET-INTERACT", "target=" + modmain.Esc(parsed.Target) + " chosen=" + modmain.objinfo(best) + " dist=" + modmain.F(f1));
             if (best == null)
             {
-                Plugin.LogTask("interact", false, "target unresolved target=" + parsed.Target);
+                modmain.logtsk("interact", false, "target unresolved target=" + parsed.Target);
                 return;
             }
-            check.InteractStateBefore = InteractStateOf(best);
+            check.InteractStateBefore = useinfo(best);
             npc.agentActive = true;
             npc.assignedObject = best;
             npc.agentInteractions.GoHere(npc, GameController.gameController.playerAgent, best.tr.position);
-            Plugin.Instance.StartCoroutine(StealHelper.InteractWhenArrived(npc, best));
+            modmain.Instance.StartCoroutine(stealthing.walkuse(npc, best));
         }
 
-        private static string NormalizeTarget(string target)
+        private static string tgtnorm(string target)
         {
-            string wanted = (target ?? "").Trim().ToLowerInvariant();
-            bool stripped = true;
-            while (stripped)
+            string s = (target ?? "").Trim().ToLowerInvariant();
+            bool ok1 = true;
+            while (ok1)
             {
-                stripped = false;
-                if (wanted.StartsWith("nearest ")) { wanted = wanted.Substring(8).Trim(); stripped = true; }
-                if (wanted.StartsWith("the ")) { wanted = wanted.Substring(4).Trim(); stripped = true; }
+                ok1 = false;
+                if (s.StartsWith("nearest ")) { s = s.Substring(8).Trim(); ok1 = true; }
+                if (s.StartsWith("the ")) { s = s.Substring(4).Trim(); ok1 = true; }
             }
             StringBuilder sb = new StringBuilder();
-            foreach (char c in wanted)
+            foreach (char c in s)
             {
                 if (char.IsLetterOrDigit(c)) sb.Append(c);
             }
-            string normalized = sb.ToString();
-            normalized = normalized.Replace("securitycamera", "securitycam");
-            normalized = normalized.Replace("garbagecan", "trashcan");
-            normalized = normalized.Replace("airfilter", "airconditioner");
-            normalized = normalized.Replace("laseremmiter", "laseremitter");
-            normalized = normalized.Replace("laseremiter", "laseremitter");
-            normalized = normalized.Replace("refrigerator", "fridge");
-            if (normalized == "tv") normalized = "television";
-            else if (normalized.StartsWith("tv") && normalized.Length > 2)
+            string s1 = sb.ToString();
+            s1 = s1.Replace("securitycamera", "securitycam");
+            s1 = s1.Replace("garbagecan", "trashcan");
+            s1 = s1.Replace("airfilter", "airconditioner");
+            s1 = s1.Replace("laseremmiter", "laseremitter");
+            s1 = s1.Replace("laseremiter", "laseremitter");
+            s1 = s1.Replace("refrigerator", "fridge");
+            if (s1 == "tv") s1 = "television";
+            else if (s1.StartsWith("tv") && s1.Length > 2)
             {
-                bool tvRestDigits = true;
-                for (int i = 2; i < normalized.Length; i++) if (!char.IsDigit(normalized[i])) tvRestDigits = false;
-                if (tvRestDigits) normalized = "television" + normalized.Substring(2);
+                bool ok2 = true;
+                for (int i = 2; i < s1.Length; i++) if (!char.IsDigit(s1[i])) ok2 = false;
+                if (ok2) s1 = "television" + s1.Substring(2);
             }
-            return normalized;
+            return s1;
         }
 
-        private static bool IsNoneTarget(string target)
+        private static bool nonetgt(string target)
         {
-            string normalized = NormalizeTarget(target);
-            return normalized.Length == 0 || normalized == "none";
+            string s = tgtnorm(target);
+            return s.Length == 0 || s == "none";
         }
 
-        private static void BreakObject(Agent npc, ParsedReply parsed, Plugin.QueueCheck check)
+        private static void smashit(Agent npc, replydata parsed, modmain.qcheck check)
         {
             check.BreakTarget = null;
-            if (IsNoneTarget(parsed.Target))
+            if (nonetgt(parsed.Target))
             {
-                Plugin.LogTask("break", false, "no target, refusing nearest-object wildcard");
+                modmain.logtsk("break", false, "no target, refusing nearest-object wildcard");
                 return;
             }
             ObjectReal best = null;
-            float bestDist = 999f;
-            string wanted = NormalizeTarget(parsed.Target);
+            float f1 = 999f;
+            string s = tgtnorm(parsed.Target);
             List<string> breakCandidates = new List<string>();
-            int breakScanned = 0;
+            int n = 0;
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
-                breakScanned++;
+                n++;
                 if (obj == null || string.IsNullOrEmpty(obj.objectName)) continue;
                 float d = Vector2.Distance(npc.tr.position, obj.tr.position);
                 if (d > 25f) continue;
-                string label = NormalizeTarget(ShortIds.Label(obj.objectName, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(obj.objectName, obj.GetInstanceID()));
-                string oldLabel = NormalizeTarget(obj.objectName + " (" + obj.GetInstanceID() + ")");
-                string name = NormalizeTarget(obj.objectName);
+                string s1 = tgtnorm(idmini.Label(obj.objectName, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(obj.objectName, obj.GetInstanceID()));
+                string oldLabel = tgtnorm(obj.objectName + " (" + obj.GetInstanceID() + ")");
+                string name = tgtnorm(obj.objectName);
                 bool wantedHasId = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) wantedHasId = true;
-                bool match = wantedHasId ? ((label == wanted || shortLabel == wanted) || oldLabel == wanted) : ((label == wanted || shortLabel == wanted) || label.Contains(wanted) || wanted.Contains(name) || name.Contains(wanted));
-                if (match) breakCandidates.Add(Plugin.ObjectState(obj) + " dist=" + Plugin.F(d) + " labelNorm=" + label);
-                if (match && d < bestDist) { best = obj; bestDist = d; }
+                foreach (char wc in s) if (char.IsDigit(wc)) wantedHasId = true;
+                bool match = wantedHasId ? ((s1 == s || s2 == s) || oldLabel == s) : ((s1 == s || s2 == s) || s1.Contains(s) || s.Contains(name) || name.Contains(s));
+                if (match) breakCandidates.Add(modmain.objinfo(obj) + " dist=" + modmain.F(d) + " labelNorm=" + s1);
+                if (match && d < f1) { best = obj; f1 = d; }
             }
-            Plugin.LogHyper("TARGET-BREAK", "target=" + Plugin.Esc(parsed.Target) + " wantedNorm=" + wanted + " scanned=" + breakScanned + " matches=" + breakCandidates.Count + " [" + string.Join(" | ", breakCandidates.ToArray()) + "] chosen=" + Plugin.ObjectState(best) + " chosenDist=" + Plugin.F(bestDist));
+            modmain.logh("TARGET-BREAK", "target=" + modmain.Esc(parsed.Target) + " wantedNorm=" + s + " scanned=" + n + " matches=" + breakCandidates.Count + " [" + string.Join(" | ", breakCandidates.ToArray()) + "] chosen=" + modmain.objinfo(best) + " chosenDist=" + modmain.F(f1));
             if (best == null)
             {
-                Plugin.LogTask("break", false, "target unresolved target=" + parsed.Target);
+                modmain.logtsk("break", false, "target unresolved target=" + parsed.Target);
                 return;
             }
             if (best.objectAgent == null) best.SpawnObjectAgent();
             if (best.objectAgent == null)
             {
-                Plugin.LogTask("break", false, best.objectName + " has no objectAgent to attack");
+                modmain.logtsk("break", false, best.objectName + " has no objectAgent to attack");
                 return;
             }
             check.BreakTarget = best;
-            Plugin.LogHyper("TARGET-BREAK", "objectAgent ready=" + (best.objectAgent != null) + " chosen=" + Plugin.ObjectState(best));
+            modmain.logh("TARGET-BREAK", "objectAgent ready=" + (best.objectAgent != null) + " chosen=" + modmain.objinfo(best));
             npc.assignedPos = best.tr.position;
             npc.agentActive = true;
             Agent player = GameController.gameController.playerAgent;
             npc.agentInteractions.Attack(npc, player, best, true);
-            Plugin.LogTask("break", true, "vanilla Attack job=" + npc.job + " target=" + best.objectName + " (" + best.GetInstanceID() + ") assignedAgent=" + (npc.assignedAgent != null ? npc.assignedAgent.agentName : "none"));
+            modmain.logtsk("break", true, "vanilla Attack job=" + npc.job + " target=" + best.objectName + " (" + best.GetInstanceID() + ") assignedAgent=" + (npc.assignedAgent != null ? npc.assignedAgent.agentName : "none"));
         }
 
-        private static void GrabFloorItem(Agent npc, ParsedReply parsed, Plugin.QueueCheck check)
+        private static void grabitem(Agent npc, replydata parsed, modmain.qcheck check)
         {
             check.GrabItem = null;
-            string generic = NormalizeTarget(parsed.Target);
-            bool genericLoot = IsNoneTarget(parsed.Target) || generic == "loot" || generic == "item" || generic == "items" || generic == "anything" || generic.Contains("inside") || generic.Contains("whatdropped") || generic.Contains("droppedfrom");
+            string s = tgtnorm(parsed.Target);
+            bool ok1 = nonetgt(parsed.Target) || s == "loot" || s == "item" || s == "items" || s == "anything" || s.Contains("inside") || s.Contains("whatdropped") || s.Contains("droppedfrom");
             Item best = null;
-            float bestDist = 999f;
-            string wanted = NormalizeTarget(parsed.Target);
+            float f1 = 999f;
+            string s1 = tgtnorm(parsed.Target);
             List<string> grabCandidates = new List<string>();
-            int grabScanned = 0;
+            int n = 0;
             bool grabExact = false;
             foreach (Item item in GameController.gameController.itemList)
             {
-                grabScanned++;
+                n++;
                 if (item == null || item.invItem == null) continue;
                 float d = Vector2.Distance(npc.tr.position, item.tr.position);
                 if (d > 20f) continue;
-                string label = NormalizeTarget(ShortIds.Label(item.invItem.invItemName, item.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(item.invItem.invItemName, item.GetInstanceID()));
-                string oldLabel = NormalizeTarget(item.invItem.invItemName + " (" + item.GetInstanceID() + ")");
-                if ((label == wanted || shortLabel == wanted) || oldLabel == wanted) { best = item; bestDist = d; grabExact = true; grabCandidates.Add(Plugin.ItemState(item) + " dist=" + Plugin.F(d) + " EXACT"); break; }
-                string name = NormalizeTarget(item.invItem.invItemName);
+                string label = tgtnorm(idmini.Label(item.invItem.invItemName, item.GetInstanceID()));
+                string shortLabel = tgtnorm(idmini.shortlbl(item.invItem.invItemName, item.GetInstanceID()));
+                string oldLabel = tgtnorm(item.invItem.invItemName + " (" + item.GetInstanceID() + ")");
+                if ((label == s1 || shortLabel == s1) || oldLabel == s1) { best = item; f1 = d; grabExact = true; grabCandidates.Add(modmain.iteminfo(item) + " dist=" + modmain.F(d) + " EXACT"); break; }
+                string name = tgtnorm(item.invItem.invItemName);
                 bool wantedHasId = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) wantedHasId = true;
-                bool match = genericLoot ? d <= 6f : (wantedHasId ? ((label == wanted || shortLabel == wanted) || oldLabel == wanted) : (name == wanted || name.Contains(wanted) || wanted.Contains(name)));
-                if (match) grabCandidates.Add(Plugin.ItemState(item) + " dist=" + Plugin.F(d) + " labelNorm=" + label);
-                if (match && d < bestDist) { best = item; bestDist = d; }
+                foreach (char wc in s1) if (char.IsDigit(wc)) wantedHasId = true;
+                bool match = ok1 ? d <= 6f : (wantedHasId ? ((label == s1 || shortLabel == s1) || oldLabel == s1) : (name == s1 || name.Contains(s1) || s1.Contains(name)));
+                if (match) grabCandidates.Add(modmain.iteminfo(item) + " dist=" + modmain.F(d) + " labelNorm=" + label);
+                if (match && d < f1) { best = item; f1 = d; }
             }
-            Plugin.LogHyper("TARGET-GRAB", "target=" + Plugin.Esc(parsed.Target) + " wantedNorm=" + wanted + " scanned=" + grabScanned + " matches=" + grabCandidates.Count + " exact=" + grabExact + " [" + string.Join(" | ", grabCandidates.ToArray()) + "] chosen=" + Plugin.ItemState(best) + " chosenDist=" + Plugin.F(bestDist));
-            Plugin.Instance.LogInfo("Grab target=" + parsed.Target + " best=" + (best != null ? best.invItem.invItemName + " (" + best.GetInstanceID() + ")" : "none"));
-            if (best == null) { Plugin.LogTask("grab", false, "target unresolved target=" + parsed.Target); Plugin.LogNearbySnapshot("GRAB-UNRESOLVED-NEARBY", npc); return; }
+            modmain.logh("TARGET-GRAB", "target=" + modmain.Esc(parsed.Target) + " wantedNorm=" + s1 + " scanned=" + n + " matches=" + grabCandidates.Count + " exact=" + grabExact + " [" + string.Join(" | ", grabCandidates.ToArray()) + "] chosen=" + modmain.iteminfo(best) + " chosenDist=" + modmain.F(f1));
+            modmain.Instance.LogInfo("Grab target=" + parsed.Target + " best=" + (best != null ? best.invItem.invItemName + " (" + best.GetInstanceID() + ")" : "none"));
+            if (best == null) { modmain.logtsk("grab", false, "target unresolved target=" + parsed.Target); modmain.lognear("GRAB-UNRESOLVED-NEARBY", npc); return; }
             check.GrabItem = best;
             npc.assignedPos = best.tr.position;
             if (npc.defaultGoal != "GoGet") npc.SetPreviousDefaultGoal(npc.defaultGoal);
             npc.SetGoGettingTarget(best);
             npc.SetDefaultGoal("GoGet");
             npc.agentActive = true;
-            Plugin.LogHyper("TARGET-GRAB", "GoGet set defaultGoal=" + npc.defaultGoal + " previous=" + npc.previousDefaultGoal + " goGetting=" + Plugin.ItemState(npc.goGettingTarget) + " npc=" + Plugin.AgentState(npc));
-            Plugin.LogTask("grab", true, "vanilla GoGet target=" + best.invItem.invItemName + " (" + best.GetInstanceID() + ") defaultGoal=" + npc.defaultGoal);
+            modmain.logh("TARGET-GRAB", "GoGet set defaultGoal=" + npc.defaultGoal + " previous=" + npc.previousDefaultGoal + " goGetting=" + modmain.iteminfo(npc.goGettingTarget) + " npc=" + modmain.npcstate(npc));
+            modmain.logtsk("grab", true, "vanilla GoGet target=" + best.invItem.invItemName + " (" + best.GetInstanceID() + ") defaultGoal=" + npc.defaultGoal);
         }
 
-        public static void ClearNearbyDoors(Agent npc)
+        public static void cleardoors(Agent npc)
         {
-            int cleared = 0;
+            int n = 0;
             List<string> doorIds = new List<string>();
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
                 if (obj == null || obj.objectName != "Door") continue;
-                float doorDist = Vector2.Distance(npc.tr.position, obj.tr.position);
-                if (doorDist > 30f) continue;
-                if (npc.startingChunk != 0 && obj.startingChunk != npc.startingChunk && doorDist > 8f) continue;
+                float f1 = Vector2.Distance(npc.tr.position, obj.tr.position);
+                if (f1 > 30f) continue;
+                if (npc.startingChunk != 0 && obj.startingChunk != npc.startingChunk && f1 > 8f) continue;
                 Door door = obj as Door;
                 if (door != null)
                 {
-                    if (!door.noEntryCleared || !door.canComeIn) doorIds.Add(obj.GetInstanceID() + "@" + Plugin.F(doorDist) + "m locked=" + door.locked);
+                    if (!door.noEntryCleared || !door.canComeIn) doorIds.Add(obj.GetInstanceID() + "@" + modmain.F(f1) + "m locked=" + door.locked);
                     door.noEntryCleared = true;
                     door.canComeIn = true;
-                    cleared++;
+                    n++;
                 }
             }
-            Plugin.LogHyper("DOORS", "ClearNearbyDoors npc=" + npc.agentName + "/" + npc.agentID + " doorsWithin30m=" + cleared + " newlyCleared=" + doorIds.Count + " [" + string.Join(", ", doorIds.ToArray()) + "]");
+            modmain.logh("DOORS", "ClearNearbyDoors npc=" + npc.agentName + "/" + npc.agentID + " doorsWithin30m=" + n + " newlyCleared=" + doorIds.Count + " [" + string.Join(", ", doorIds.ToArray()) + "]");
         }
 
-        public static void InitGoal(Agent npc, Goal goal)
+        public static void goalinit(Agent npc, Goal goal)
         {
             goal.gc = GameController.gameController;
             goal.agent = npc;
@@ -6054,302 +6091,302 @@ namespace SorLlmNpc
         }
 
 
-        private static void TradeProposal(Agent npc, Agent player, Sheet sheet, ParsedReply parsed)
+        private static void trdprop(Agent npc, Agent player, npc1 sheet, replydata parsed)
         {
             try
             {
-                int playerBalance = Plugin.TotalMoney(player);
+                int n = modmain.moneyall(player);
                 if (!parsed.AmountSet || parsed.AmountRaw < 1)
                 {
                     string reason = "missing or invalid amount amountRaw=" + parsed.AmountRaw + " amountSet=" + parsed.AmountSet;
-                    Plugin.LogHyper("TRADE-PENDING", "verdict=FAIL reason=" + reason + " target=" + Plugin.Esc(parsed.Target) + " playerBalance=" + playerBalance + " npc=" + npc.agentName + "/" + npc.agentID);
-                    Plugin.RecordTradeProposal(npc, false, reason);
-                    Plugin.LogTask("trade", false, reason);
+                    modmain.logh("TRADE-PENDING", "verdict=FAIL reason=" + reason + " target=" + modmain.Esc(parsed.Target) + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID);
+                    modmain.savetrade(npc, false, reason);
+                    modmain.logtsk("trade", false, reason);
                     return;
                 }
-                int originalAmount = Mathf.Clamp(parsed.AmountRaw, 1, 9999);
-                int discountPercent = 0;
-                int amount = originalAmount;
-                if (npc.dead || player == null || player.dead || Plugin.TradeNpcHostile(npc, player))
+                int n1 = Mathf.Clamp(parsed.AmountRaw, 1, 9999);
+                int n2 = 0;
+                int num = n1;
+                if (npc.dead || player == null || player.dead || modmain.isangry(npc, player))
                 {
                     string reason = "seller dead, player dead, or seller hostile";
-                    Plugin.LogHyper("TRADE-PENDING", "verdict=FAIL reason=" + Plugin.Esc(reason) + " target=" + Plugin.Esc(parsed.Target) + " amount=" + amount + " playerBalance=" + playerBalance + " npc=" + npc.agentName + "/" + npc.agentID);
-                    Plugin.RecordTradeProposal(npc, false, reason);
-                    Plugin.LogTask("trade", false, reason);
+                    modmain.logh("TRADE-PENDING", "verdict=FAIL reason=" + modmain.Esc(reason) + " target=" + modmain.Esc(parsed.Target) + " amount=" + num + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID);
+                    modmain.savetrade(npc, false, reason);
+                    modmain.logtsk("trade", false, reason);
                     return;
                 }
                 InvItem item = null;
-                string wantedItem = NormalizeTarget(parsed.Target);
+                string s = tgtnorm(parsed.Target);
                 foreach (InvItem candidate in npc.inventory.InvItemList)
                 {
-                    if (candidate != null && candidate.invItemCount > 0 && NormalizeTarget(candidate.invItemName) == wantedItem) { item = candidate; break; }
+                    if (candidate != null && candidate.invItemCount > 0 && tgtnorm(candidate.invItemName) == s) { item = candidate; break; }
                 }
                 if (item == null)
                 {
                     string reason = "item not in seller inventory target=" + parsed.Target;
-                    Plugin.LogHyper("TRADE-PENDING", "verdict=FAIL reason=" + Plugin.Esc(reason) + " amount=" + amount + " playerBalance=" + playerBalance + " npc=" + npc.agentName + "/" + npc.agentID + " npcInv{" + Plugin.InventoryState(npc) + "}");
-                    Plugin.RecordTradeProposal(npc, false, reason);
-                    Plugin.LogTask("trade", false, reason);
+                    modmain.logh("TRADE-PENDING", "verdict=FAIL reason=" + modmain.Esc(reason) + " amount=" + num + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID + " npcInv{" + modmain.invinfo(npc) + "}");
+                    modmain.savetrade(npc, false, reason);
+                    modmain.logtsk("trade", false, reason);
                     return;
                 }
                 if (item.invItemName == "Money" || item.invItemName == "Fist" || item.questItem || item.CantDrop(npc))
                 {
                     string reason = "item not tradeable item=" + item.invItemName + " questItem=" + item.questItem;
-                    Plugin.LogHyper("TRADE-PENDING", "verdict=FAIL reason=" + Plugin.Esc(reason) + " amount=" + amount + " playerBalance=" + playerBalance + " npc=" + npc.agentName + "/" + npc.agentID);
-                    Plugin.RecordTradeProposal(npc, false, reason);
-                    Plugin.LogTask("trade", false, reason);
+                    modmain.logh("TRADE-PENDING", "verdict=FAIL reason=" + modmain.Esc(reason) + " amount=" + num + " playerBalance=" + n + " npc=" + npc.agentName + "/" + npc.agentID);
+                    modmain.savetrade(npc, false, reason);
+                    modmain.logtsk("trade", false, reason);
                     return;
                 }
-                discountPercent = Plugin.DiscountPercentFor(npc, "item:" + Plugin.NormalizeDiscountTarget(item.invItemName));
-                if (discountPercent > 0)
+                n2 = modmain.discget(npc, "item:" + modmain.discnorm(item.invItemName));
+                if (n2 > 0)
                 {
-                    amount = Mathf.Max(1, Mathf.RoundToInt(originalAmount * (100 - discountPercent) / 100f));
-                    Plugin.LogHyper("TRADE-DISCOUNT", "item=" + item.invItemName + " originalAmount=" + originalAmount + " discountPercent=" + discountPercent + " finalAmount=" + amount + " npc=" + npc.agentName + "/" + npc.agentID);
+                    num = Mathf.Max(1, Mathf.RoundToInt(n1 * (100 - n2) / 100f));
+                    modmain.logh("TRADE-DISCOUNT", "item=" + item.invItemName + " originalAmount=" + n1 + " discountPercent=" + n2 + " finalAmount=" + num + " npc=" + npc.agentName + "/" + npc.agentID);
                 }
-                if (playerBalance < amount)
+                if (n < num)
                 {
-                    string reason = "insufficient funds item=" + item.invItemName + " originalAmount=" + originalAmount + " discountPercent=" + discountPercent + " amount=" + amount + " playerBalance=" + playerBalance;
-                    Plugin.LogHyper("TRADE-PENDING", "verdict=FAIL reason=" + Plugin.Esc(reason) + " npc=" + npc.agentName + "/" + npc.agentID + " itemStaysWithSeller=true");
-                    Plugin.RecordTradeProposal(npc, false, reason);
-                    Plugin.LogTask("trade", false, reason);
-                    Plugin.AddTradeHistory(sheet, "[trade failed: player only had $" + playerBalance + ", price was $" + amount + " for " + item.invItemName + ", item not sold]");
-                    Plugin.TradeSay(npc, "That is $" + amount + ". You only got $" + playerBalance + ".");
+                    string reason = "insufficient funds item=" + item.invItemName + " originalAmount=" + n1 + " discountPercent=" + n2 + " amount=" + num + " playerBalance=" + n;
+                    modmain.logh("TRADE-PENDING", "verdict=FAIL reason=" + modmain.Esc(reason) + " npc=" + npc.agentName + "/" + npc.agentID + " itemStaysWithSeller=true");
+                    modmain.savetrade(npc, false, reason);
+                    modmain.logtsk("trade", false, reason);
+                    modmain.trdhist(sheet, "[trade failed: player only had $" + n + ", price was $" + num + " for " + item.invItemName + ", item not sold]");
+                    modmain.trdsay(npc, "That is $" + num + ". You only got $" + n + ".");
                     return;
                 }
-                Plugin.PendingTrade existing;
-                if (Plugin.PendingTrades.TryGetValue(npc.agentID, out existing) && existing.Npc == npc)
+                modmain.tradebox existing;
+                if (modmain.PendingTrades.TryGetValue(npc.agentID, out existing) && existing.Npc == npc)
                 {
-                    Plugin.CancelPendingTrade(existing, "replaced by a new trade proposal", false, "");
+                    modmain.tradecancel(existing, "replaced by a new trade proposal", false, "");
                 }
-                Plugin.PendingTrade trade = new Plugin.PendingTrade();
-                trade.TradeId = Plugin.NextTradeId++;
+                modmain.tradebox trade = new modmain.tradebox();
+                trade.TradeId = modmain.nexttrd++;
                 trade.Npc = npc;
-                trade.Sheet = sheet;
+                trade.npc1 = sheet;
                 trade.Item = item;
                 trade.ItemName = item.invItemName;
                 trade.ItemCountSnapshot = item.invItemCount;
-                trade.Amount = amount;
+                trade.Amount = num;
                 trade.CreatedAt = Time.time;
-                Plugin.PendingTrades[npc.agentID] = trade;
-                string okReason = "item=" + item.invItemName + " count=" + item.invItemCount + " originalAmount=" + originalAmount + " discountPercent=" + discountPercent + " amount=" + amount + " playerBalance=" + playerBalance + " expiresInSec=60 confirm=interaction menu button";
-                Plugin.LogHyper("TRADE-PENDING", "verdict=PENDING " + Plugin.Esc(okReason) + " npc=" + npc.agentName + "/" + npc.agentID + " nothingMoved=true");
-                Plugin.RecordTradeProposal(npc, true, okReason);
-                Plugin.AddTradeHistory(sheet, "[trade pending: " + item.invItemName + " for $" + amount + ", waiting for player to confirm at interaction menu, nothing sold yet]");
-                Plugin.TradeSay(npc, Plugin.TradeItemLabel(item) + " for $" + amount + ". Interact with me to confirm.");
+                modmain.PendingTrades[npc.agentID] = trade;
+                string okReason = "item=" + item.invItemName + " count=" + item.invItemCount + " originalAmount=" + n1 + " discountPercent=" + n2 + " amount=" + num + " playerBalance=" + n + " expiresInSec=60 confirm=interaction menu button";
+                modmain.logh("TRADE-PENDING", "verdict=PENDING " + modmain.Esc(okReason) + " npc=" + npc.agentName + "/" + npc.agentID + " nothingMoved=true");
+                modmain.savetrade(npc, true, okReason);
+                modmain.trdhist(sheet, "[trade pending: " + item.invItemName + " for $" + num + ", waiting for player to confirm at interaction menu, nothing sold yet]");
+                modmain.trdsay(npc, modmain.trdlbl(item) + " for $" + num + ". Interact with me to confirm.");
             }
             catch (Exception ex)
             {
-                Plugin.LogError("TRADE", ex, "TradeProposal target=" + parsed.Target + " amountRaw=" + parsed.AmountRaw);
-                Plugin.RecordTradeProposal(npc, false, "exception " + ex.Message);
-                Plugin.LogTask("trade", false, ex.Message);
+                modmain.LogError("TRADE", ex, "TradeProposal target=" + parsed.Target + " amountRaw=" + parsed.AmountRaw);
+                modmain.savetrade(npc, false, "exception " + ex.Message);
+                modmain.logtsk("trade", false, ex.Message);
             }
         }
-        private static void GiveItem(Agent npc, Agent player, ParsedReply parsed)
+        private static void GiveItem(Agent npc, Agent player, replydata parsed)
         {
-            Plugin.LogHyper("GIVE", "begin target=" + Plugin.Esc(parsed.Target) + " amount=" + parsed.Amount + " npcInv{" + Plugin.InventoryState(npc) + "} playerInv{" + Plugin.InventoryState(player) + "}");
+            modmain.logh("GIVE", "begin target=" + modmain.Esc(parsed.Target) + " amount=" + parsed.Amount + " npcInv{" + modmain.invinfo(npc) + "} playerInv{" + modmain.invinfo(player) + "}");
             InvItem item = FindItem(npc, parsed.Target);
             if (item == null)
             {
-                Plugin.LogHyper("GIVE", "FAIL item not in npc inventory target=" + Plugin.Esc(parsed.Target));
-                Plugin.LogTask("give", false, "item not owned target=" + parsed.Target);
+                modmain.logh("GIVE", "FAIL item not in npc inventory target=" + modmain.Esc(parsed.Target));
+                modmain.logtsk("give", false, "item not owned target=" + parsed.Target);
                 return;
             }
-            int amount = Mathf.Min(parsed.Amount, item.invItemCount);
-            Plugin.LogHyper("GIVE", "item=" + item.invItemName + " owned=" + item.invItemCount + " requested=" + parsed.Amount + " giving=" + amount + " partial=" + (amount < parsed.Amount));
-            if (Plugin.IsDurabilityItem(item) && item.invItemName != "Money")
+            int n = Mathf.Min(parsed.Amount, item.invItemCount);
+            modmain.logh("GIVE", "item=" + item.invItemName + " owned=" + item.invItemCount + " requested=" + parsed.Amount + " giving=" + n + " partial=" + (n < parsed.Amount));
+            if (modmain.durachk(item) && item.invItemName != "Money")
             {
                 npc.inventory.GiveItem(item, player);
-                Plugin.LogHyper("GIVE", "vanilla GiveItem done npcInv{" + Plugin.InventoryState(npc) + "} playerInv{" + Plugin.InventoryState(player) + "}");
+                modmain.logh("GIVE", "vanilla GiveItem done npcInv{" + modmain.invinfo(npc) + "} playerInv{" + modmain.invinfo(player) + "}");
                 return;
             }
             if (!player.inventory.hasEmptySlotForItem(item))
             {
-                Plugin.LogHyper("GIVE", "player inventory full, dropping amount at npc feet");
-                npc.inventory.DropItemAmount(item, amount);
+                modmain.logh("GIVE", "player inventory full, dropping amount at npc feet");
+                npc.inventory.DropItemAmount(item, n);
                 return;
             }
-            InvItem added = player.inventory.AddItem(item.invItemName, amount, item.contents, item.chunks, item.sectors, -1, true, false, 0, 0, false, item.itemType, item.isWeapon, item.tiedToItemCode, item.identifiedContents, item.specificChunk, item.specificSector, -1, item.maxAmmo, item.itemValue, false);
+            InvItem added = player.inventory.AddItem(item.invItemName, n, item.contents, item.chunks, item.sectors, -1, true, false, 0, 0, false, item.itemType, item.isWeapon, item.tiedToItemCode, item.identifiedContents, item.specificChunk, item.specificSector, -1, item.maxAmmo, item.itemValue, false);
             if (added == null)
             {
-                Plugin.LogHyper("GIVE", "player AddItem returned null, dropping amount at npc feet");
-                npc.inventory.DropItemAmount(item, amount);
-                Plugin.LogHyper("GIVE", "drop fallback done npcInv{" + Plugin.InventoryState(npc) + "}");
+                modmain.logh("GIVE", "player AddItem returned null, dropping amount at npc feet");
+                npc.inventory.DropItemAmount(item, n);
+                modmain.logh("GIVE", "drop fallback done npcInv{" + modmain.invinfo(npc) + "}");
                 return;
             }
-            npc.inventory.SubtractFromItemCount(item, amount);
+            npc.inventory.SubtractFromItemCount(item, n);
             if (item.invItemName == "Money") { npc.inventory.MoneyCheck(); player.inventory.MoneyCheck(); }
-            Plugin.LogHyper("GIVE", "transfer done npcInv{" + Plugin.InventoryState(npc) + "} playerInv{" + Plugin.InventoryState(player) + "}");
+            modmain.logh("GIVE", "transfer done npcInv{" + modmain.invinfo(npc) + "} playerInv{" + modmain.invinfo(player) + "}");
         }
 
-        private static void DropItem(Agent npc, ParsedReply parsed)
+        private static void DropItem(Agent npc, replydata parsed)
         {
-            Plugin.LogHyper("DROP", "begin target=" + Plugin.Esc(parsed.Target) + " amount=" + parsed.Amount + " npcInv{" + Plugin.InventoryState(npc) + "}");
-            string dropWanted = NormalizeTarget(parsed.Target);
-            if (dropWanted == "inventory" || dropWanted == "everything" || dropWanted == "allitems" || dropWanted == "all")
+            modmain.logh("DROP", "begin target=" + modmain.Esc(parsed.Target) + " amount=" + parsed.Amount + " npcInv{" + modmain.invinfo(npc) + "}");
+            string s = tgtnorm(parsed.Target);
+            if (s == "inventory" || s == "everything" || s == "allitems" || s == "all")
             {
                 List<InvItem> dropAll = new List<InvItem>(npc.inventory.InvItemList);
-                int droppedStacks = 0;
+                int n = 0;
                 foreach (InvItem stack in dropAll)
                 {
                     if (stack == null || stack.invItemCount <= 0) continue;
-                    Plugin.LogHyper("DROP", "drop inventory stack item=" + stack.invItemName + " count=" + stack.invItemCount);
+                    modmain.logh("DROP", "drop inventory stack item=" + stack.invItemName + " count=" + stack.invItemCount);
                     npc.inventory.DropItemAmount(stack, stack.invItemCount);
-                    droppedStacks++;
+                    n++;
                 }
-                Plugin.LogHyper("DROP", "drop inventory done stacks=" + droppedStacks + " npcInv{" + Plugin.InventoryState(npc) + "}");
-                if (droppedStacks == 0) Plugin.LogTask("drop", false, "inventory empty, nothing to drop");
+                modmain.logh("DROP", "drop inventory done stacks=" + n + " npcInv{" + modmain.invinfo(npc) + "}");
+                if (n == 0) modmain.logtsk("drop", false, "inventory empty, nothing to drop");
                 return;
             }
             InvItem item = FindItem(npc, parsed.Target);
             if (item == null)
             {
-                Plugin.LogHyper("DROP", "FAIL item not owned target=" + Plugin.Esc(parsed.Target));
-                Plugin.LogTask("drop", false, "item not owned target=" + parsed.Target);
+                modmain.logh("DROP", "FAIL item not owned target=" + modmain.Esc(parsed.Target));
+                modmain.logtsk("drop", false, "item not owned target=" + parsed.Target);
                 return;
             }
-            int dropAmount = Mathf.Clamp(parsed.Amount, 1, item.invItemCount);
-            Plugin.LogHyper("DROP", "dropping item=" + item.invItemName + " owned=" + item.invItemCount + " requested=" + parsed.Amount + " dropping=" + dropAmount);
-            npc.inventory.DropItemAmount(item, dropAmount);
-            Plugin.LogHyper("DROP", "done npcInv{" + Plugin.InventoryState(npc) + "}");
+            int n1 = Mathf.Clamp(parsed.Amount, 1, item.invItemCount);
+            modmain.logh("DROP", "dropping item=" + item.invItemName + " owned=" + item.invItemCount + " requested=" + parsed.Amount + " dropping=" + n1);
+            npc.inventory.DropItemAmount(item, n1);
+            modmain.logh("DROP", "done npcInv{" + modmain.invinfo(npc) + "}");
         }
 
         private static InvItem FindItem(Agent npc, string target)
         {
             if (npc == null || npc.inventory == null || string.IsNullOrEmpty(target)) return null;
-            string wanted = NormalizeTarget(target);
+            string s = tgtnorm(target);
             InvItem prefix = null;
             InvItem substring = null;
             foreach (InvItem item in npc.inventory.InvItemList)
             {
                 if (item == null || string.IsNullOrEmpty(item.invItemName) || item.invItemCount <= 0) continue;
-                string name = NormalizeTarget(item.invItemName);
-                string label = NormalizeTarget(ShortIds.Label(item.invItemName, item.itemNetID));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(item.invItemName, item.itemNetID));
-                if (name == wanted || (label == wanted || shortLabel == wanted)) return item;
-                if (prefix == null && (name.StartsWith(wanted) || wanted.StartsWith(name))) prefix = item;
-                if (substring == null && (name.Contains(wanted) || wanted.Contains(name))) substring = item;
+                string name = tgtnorm(item.invItemName);
+                string s1 = tgtnorm(idmini.Label(item.invItemName, item.itemNetID));
+                string s2 = tgtnorm(idmini.shortlbl(item.invItemName, item.itemNetID));
+                if (name == s || (s1 == s || s2 == s)) return item;
+                if (prefix == null && (name.StartsWith(s) || s.StartsWith(name))) prefix = item;
+                if (substring == null && (name.Contains(s) || s.Contains(name))) substring = item;
             }
             return prefix ?? substring;
         }
 
-        private static PlayfieldObject ResolveHackTarget(Agent npc, string target)
+        private static PlayfieldObject findhack(Agent npc, string target)
         {
-            if (IsNoneTarget(target)) return null;
-            string wanted = NormalizeTarget(target);
+            if (nonetgt(target)) return null;
+            string s = tgtnorm(target);
             PlayfieldObject best = null;
-            float bestDist = float.MaxValue;
-            int rejected = 0;
+            float f1 = float.MaxValue;
+            int n = 0;
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
                 if (obj == null || obj.destroyed) continue;
-                string label = NormalizeTarget(ShortIds.Label(obj.objectName, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(obj.objectName, obj.GetInstanceID()));
-                string name = NormalizeTarget(obj.objectName);
+                string s1 = tgtnorm(idmini.Label(obj.objectName, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(obj.objectName, obj.GetInstanceID()));
+                string name = tgtnorm(obj.objectName);
                 bool hackWantedHasDigit = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) hackWantedHasDigit = true;
-                bool match = (label == wanted || shortLabel == wanted) || name == wanted || (!hackWantedHasDigit && wanted.Contains("computer") && name.Contains("computer"));
+                foreach (char wc in s) if (char.IsDigit(wc)) hackWantedHasDigit = true;
+                bool match = (s1 == s || s2 == s) || name == s || (!hackWantedHasDigit && s.Contains("computer") && name.Contains("computer"));
                 if (!match) continue;
                 float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
-                if (!obj.hackable || !obj.functional || obj.hiredHackerHacking || dist > 25f) { rejected++; continue; }
-                if (dist < bestDist) { bestDist = dist; best = obj; }
+                if (!obj.hackable || !obj.functional || obj.hiredHackerHacking || dist > 25f) { n++; continue; }
+                if (dist < f1) { f1 = dist; best = obj; }
             }
             if (best != null)
             {
-                Plugin.LogHyper("TARGET-HACK", "target=" + Plugin.Esc(target) + " resolved object=" + best.objectName + " dist=" + Plugin.F(bestDist) + " rejectedNonHackableOrFar=" + rejected);
+                modmain.logh("TARGET-HACK", "target=" + modmain.Esc(target) + " resolved object=" + best.objectName + " dist=" + modmain.F(f1) + " rejectedNonHackableOrFar=" + n);
                 return best;
             }
-            Agent agentTarget = ResolveAgent(target);
+            Agent agentTarget = findnpc(target);
             if (agentTarget != null)
             {
                 float agentDist = Vector2.Distance(npc.tr.position, agentTarget.tr.position);
                 bool agentHackable = (agentTarget.hackable && agentTarget.isPlayer == 0) || agentTarget.slaveOwners.Count > 0;
                 if (!agentHackable || agentTarget.dead || agentTarget.hiredHackerHacking || agentDist > 25f)
                 {
-                    Plugin.LogHyper("TARGET-HACK", "target=" + Plugin.Esc(target) + " agent rejected hackable=" + agentHackable + " dead=" + agentTarget.dead + " alreadyHacked=" + agentTarget.hiredHackerHacking + " dist=" + Plugin.F(agentDist));
+                    modmain.logh("TARGET-HACK", "target=" + modmain.Esc(target) + " agent rejected hackable=" + agentHackable + " dead=" + agentTarget.dead + " alreadyHacked=" + agentTarget.hiredHackerHacking + " dist=" + modmain.F(agentDist));
                     return null;
                 }
-                Plugin.LogHyper("TARGET-HACK", "target=" + Plugin.Esc(target) + " resolved agent=" + agentTarget.agentName + "/" + agentTarget.agentID + " dist=" + Plugin.F(agentDist));
+                modmain.logh("TARGET-HACK", "target=" + modmain.Esc(target) + " resolved agent=" + agentTarget.agentName + "/" + agentTarget.agentID + " dist=" + modmain.F(agentDist));
             }
             return agentTarget;
         }
 
-        private static Agent ResolveAgent(string target)
+        private static Agent findnpc(string target)
         {
-            if (IsNoneTarget(target))
+            if (nonetgt(target))
             {
                 return null;
             }
-            string wanted = NormalizeTarget(target);
+            string s = tgtnorm(target);
             Agent best = null;
-            float bestDist = float.MaxValue;
+            float f1 = float.MaxValue;
             Agent player = GameController.gameController.playerAgent;
-            if (wanted == "player")
+            if (s == "player")
             {
-                Plugin.LogHyper("TARGET-AGENT", "target=" + Plugin.Esc(target) + " resolved Player");
+                modmain.logh("TARGET-AGENT", "target=" + modmain.Esc(target) + " resolved Player");
                 return player;
             }
             List<string> candidates = new List<string>();
-            int scanned = 0;
+            int n = 0;
             foreach (Agent other in GameController.gameController.agentList)
             {
-                scanned++;
+                n++;
                 if (other == null || other.dead) continue;
-                string label = NormalizeTarget(other.agentName + " (" + other.agentRealName + ") #" + ShortIds.For(other.agentName, other.agentID));
-                string shortLabel = NormalizeTarget(other.agentName + " #" + ShortIds.For(other.agentName, other.agentID));
-                string realName = NormalizeTarget(other.agentRealName);
+                string s1 = tgtnorm(other.agentName + " (" + other.agentRealName + ") #" + idmini.For(other.agentName, other.agentID));
+                string s2 = tgtnorm(other.agentName + " #" + idmini.For(other.agentName, other.agentID));
+                string realName = tgtnorm(other.agentRealName);
                 bool wantedHasDigit = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) wantedHasDigit = true;
-                bool agentMatch = wantedHasDigit ? ((label == wanted || shortLabel == wanted)) : ((label == wanted || shortLabel == wanted) || label.Contains(wanted) || (realName.Length > 0 && wanted.Contains(realName)));
+                foreach (char wc in s) if (char.IsDigit(wc)) wantedHasDigit = true;
+                bool agentMatch = wantedHasDigit ? ((s1 == s || s2 == s)) : ((s1 == s || s2 == s) || s1.Contains(s) || (realName.Length > 0 && s.Contains(realName)));
                 if (agentMatch)
                 {
                     float dist = player != null ? Vector2.Distance(player.tr.position, other.tr.position) : 0f;
-                    candidates.Add(other.agentName + " (" + Plugin.Esc(other.agentRealName) + ") id=" + other.agentID + " distToPlayer=" + Plugin.F(dist) + " labelNorm=" + label);
-                    if (dist < bestDist)
+                    candidates.Add(other.agentName + " (" + modmain.Esc(other.agentRealName) + ") id=" + other.agentID + " distToPlayer=" + modmain.F(dist) + " labelNorm=" + s1);
+                    if (dist < f1)
                     {
-                        bestDist = dist;
+                        f1 = dist;
                         best = other;
                     }
                 }
             }
-            Plugin.LogHyper("TARGET-AGENT", "target=" + Plugin.Esc(target) + " wantedNorm=" + wanted + " scanned=" + scanned + " matches=" + candidates.Count + " [" + string.Join(" | ", candidates.ToArray()) + "] chosen=" + Plugin.AgentState(best));
+            modmain.logh("TARGET-AGENT", "target=" + modmain.Esc(target) + " wantedNorm=" + s + " scanned=" + n + " matches=" + candidates.Count + " [" + string.Join(" | ", candidates.ToArray()) + "] chosen=" + modmain.npcstate(best));
             return best;
         }
 
-        private static void Unlock(Agent npc, ParsedReply parsed, bool lockpick = false)
+        private static void Unlock(Agent npc, replydata parsed, bool lockpick = false)
         {
-            if (IsNoneTarget(parsed.Target))
+            if (nonetgt(parsed.Target))
             {
-                Plugin.TerminalUnlockFailures[npc.agentID] = "no target";
-                Plugin.LogTask("unlock", false, "no target, refusing nearest-door wildcard");
+                modmain.TerminalUnlockFailures[npc.agentID] = "no target";
+                modmain.logtsk("unlock", false, "no target, refusing nearest-door wildcard");
                 return;
             }
-            string wanted = NormalizeTarget(parsed.Target);
+            string s = tgtnorm(parsed.Target);
             ObjectReal best = null;
             List<string> doorCandidates = new List<string>();
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
                 if (obj == null || (obj.objectName != "Door" && obj.objectName != "Safe")) continue;
-                float doorDist = Vector2.Distance(npc.tr.position, obj.tr.position);
-                if (doorDist <= 30f) doorCandidates.Add(Plugin.ObjectState(obj) + " dist=" + Plugin.F(doorDist));
-                string label = NormalizeTarget(ShortIds.Label(obj.objectName, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(obj.objectName, obj.GetInstanceID()));
-                string oldLabel = NormalizeTarget(obj.objectName + " (" + obj.GetInstanceID() + ")");
-                if ((label == wanted || shortLabel == wanted) || oldLabel == wanted || wanted == NormalizeTarget(obj.GetInstanceID().ToString()))
+                float f1 = Vector2.Distance(npc.tr.position, obj.tr.position);
+                if (f1 <= 30f) doorCandidates.Add(modmain.objinfo(obj) + " dist=" + modmain.F(f1));
+                string s1 = tgtnorm(idmini.Label(obj.objectName, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(obj.objectName, obj.GetInstanceID()));
+                string str = tgtnorm(obj.objectName + " (" + obj.GetInstanceID() + ")");
+                if ((s1 == s || s2 == s) || str == s || s == tgtnorm(obj.GetInstanceID().ToString()))
                 {
                     best = obj;
                     break;
                 }
             }
-            Plugin.LogHyper("TARGET-UNLOCK", "target=" + Plugin.Esc(parsed.Target) + " wantedNorm=" + wanted + " exactDoor=" + Plugin.ObjectState(best) + " doorsWithin30m=" + doorCandidates.Count + " [" + string.Join(" | ", doorCandidates.ToArray()) + "]");
+            modmain.logh("TARGET-UNLOCK", "target=" + modmain.Esc(parsed.Target) + " wantedNorm=" + s + " exactDoor=" + modmain.objinfo(best) + " doorsWithin30m=" + doorCandidates.Count + " [" + string.Join(" | ", doorCandidates.ToArray()) + "]");
             bool unlockWantedHasDigit = false;
-            foreach (char wc in wanted) if (char.IsDigit(wc)) unlockWantedHasDigit = true;
-            if (best == null && !unlockWantedHasDigit && (wanted.StartsWith("door") || wanted.StartsWith("safe")))
+            foreach (char wc in s) if (char.IsDigit(wc)) unlockWantedHasDigit = true;
+            if (best == null && !unlockWantedHasDigit && (s.StartsWith("door") || s.StartsWith("safe")))
             {
-                string wantedType = wanted.StartsWith("door") ? "door" : "safe";
+                string wantedType = s.StartsWith("door") ? "door" : "safe";
                 float bestDist = 999f;
                 foreach (ObjectReal obj in GameController.gameController.objectRealList)
                 {
-                    if (obj == null || NormalizeTarget(obj.objectName) != wantedType) continue;
+                    if (obj == null || tgtnorm(obj.objectName) != wantedType) continue;
                     Door d = obj as Door;
                     Safe sf = obj as Safe;
                     if ((d == null || !d.locked) && (sf == null || !sf.locked)) continue;
@@ -6359,108 +6396,108 @@ namespace SorLlmNpc
             }
             if (best == null)
             {
-                Plugin.TerminalUnlockFailures[npc.agentID] = "no locked door/safe resolved target=" + parsed.Target;
-                Plugin.LogTask("unlock", false, "no locked door resolved for target=" + parsed.Target);
-                Plugin.LogNearbySnapshot("UNLOCK-UNRESOLVED-NEARBY", npc);
+                modmain.TerminalUnlockFailures[npc.agentID] = "no locked door/safe resolved target=" + parsed.Target;
+                modmain.logtsk("unlock", false, "no locked door resolved for target=" + parsed.Target);
+                modmain.lognear("UNLOCK-UNRESOLVED-NEARBY", npc);
                 return;
             }
-            Plugin.LogHyper("TARGET-UNLOCK", "chosen=" + Plugin.ObjectState(best) + " closestFallback=" + (wanted.StartsWith("door") || wanted.StartsWith("safe")) + " lockpick=" + lockpick);
+            modmain.logh("TARGET-UNLOCK", "chosen=" + modmain.objinfo(best) + " closestFallback=" + (s.StartsWith("door") || s.StartsWith("safe")) + " lockpick=" + lockpick);
             Door chosenDoor = best as Door;
             Safe chosenSafe = best as Safe;
             if ((chosenDoor != null && !chosenDoor.locked) || (chosenSafe != null && !chosenSafe.locked))
             {
-                Plugin.TerminalUnlockFailures[npc.agentID] = "already unlocked";
-                Plugin.LogTask("unlock", false, "already unlocked target=" + ShortIds.Label(best.objectName, best.GetInstanceID()));
+                modmain.TerminalUnlockFailures[npc.agentID] = "already unlocked";
+                modmain.logtsk("unlock", false, "already unlocked target=" + idmini.Label(best.objectName, best.GetInstanceID()));
                 return;
             }
             npc.agentActive = true;
             npc.assignedObject = best;
             if (lockpick && best is Door) npc.agentInteractions.LockpickDoor(npc, GameController.gameController.playerAgent, best);
             else npc.agentInteractions.GoHere(npc, GameController.gameController.playerAgent, best.tr.position);
-            Plugin.LogHyper("TARGET-UNLOCK", (lockpick ? "LockpickDoor called" : "GoHere unlock") + " job=" + npc.job + " assignedObject=" + Plugin.ObjectState(npc.assignedObject) + " npc=" + Plugin.AgentState(npc));
-            Plugin.Instance.StartCoroutine(StealHelper.LootWhenArrived(npc, best, true, lockpick));
+            modmain.logh("TARGET-UNLOCK", (lockpick ? "LockpickDoor called" : "GoHere unlock") + " job=" + npc.job + " assignedObject=" + modmain.objinfo(npc.assignedObject) + " npc=" + modmain.npcstate(npc));
+            modmain.Instance.StartCoroutine(stealthing.walkloot(npc, best, true, lockpick));
         }
 
-        private static void Steal(Agent npc, ParsedReply parsed)
+        private static void stealit(Agent npc, replydata parsed)
         {
-            if (IsNoneTarget(parsed.Target))
+            if (nonetgt(parsed.Target))
             {
-                Plugin.LogTask("steal", false, "no target, refusing nearest-container wildcard");
+                modmain.logtsk("steal", false, "no target, refusing nearest-container wildcard");
                 return;
             }
             ObjectReal best = null;
-            float bestDist = float.MaxValue;
-            string wanted = NormalizeTarget(parsed.Target);
-            if (wanted.Contains("garbagecan")) wanted = wanted.Replace("garbagecan", "trashcan");
-            if (wanted.Contains("refrigerator")) wanted = wanted.Replace("refrigerator", "fridge");
+            float f1 = float.MaxValue;
+            string s = tgtnorm(parsed.Target);
+            if (s.Contains("garbagecan")) s = s.Replace("garbagecan", "trashcan");
+            if (s.Contains("refrigerator")) s = s.Replace("refrigerator", "fridge");
             List<string> stealCandidates = new List<string>();
-            int stealScanned = 0;
+            int n = 0;
             foreach (ObjectReal obj in GameController.gameController.objectRealList)
             {
-                stealScanned++;
+                n++;
                 if (obj == null) continue;
                 string name = obj.objectName;
                 if (name != "Chest" && name != "ChestBasic" && name != "Safe" && name != "Fridge" && name != "Refrigerator" && name != "TrashCan" && name != "Crate" && name != "Locker" && name != "Desk" && name != "Shelf") continue;
-                string label = NormalizeTarget(ShortIds.Label(name, obj.GetInstanceID()));
-                string shortLabel = NormalizeTarget(ShortIds.ShortLabel(name, obj.GetInstanceID()));
-                string oldLabel = NormalizeTarget(name + " (" + obj.GetInstanceID() + ")");
-                string containerName = NormalizeTarget(name).Replace("refrigerator", "fridge");
+                string s1 = tgtnorm(idmini.Label(name, obj.GetInstanceID()));
+                string s2 = tgtnorm(idmini.shortlbl(name, obj.GetInstanceID()));
+                string oldLabel = tgtnorm(name + " (" + obj.GetInstanceID() + ")");
+                string containerName = tgtnorm(name).Replace("refrigerator", "fridge");
                 bool wantedHasId = false;
-                foreach (char wc in wanted) if (char.IsDigit(wc)) wantedHasId = true;
-                bool match = wantedHasId ? ((label == wanted || shortLabel == wanted) || oldLabel == wanted) : ((label == wanted || shortLabel == wanted) || label.Contains(wanted) || wanted.Contains(containerName) || containerName.Contains(wanted));
+                foreach (char wc in s) if (char.IsDigit(wc)) wantedHasId = true;
+                bool match = wantedHasId ? ((s1 == s || s2 == s) || oldLabel == s) : ((s1 == s || s2 == s) || s1.Contains(s) || s.Contains(containerName) || containerName.Contains(s));
                 float dist = Vector2.Distance(npc.tr.position, obj.tr.position);
-                stealCandidates.Add(Plugin.ObjectState(obj) + " dist=" + Plugin.F(dist) + " match=" + match);
+                stealCandidates.Add(modmain.objinfo(obj) + " dist=" + modmain.F(dist) + " match=" + match);
                 if (!match) continue;
-                if (dist < bestDist)
+                if (dist < f1)
                 {
-                    bestDist = dist;
+                    f1 = dist;
                     best = obj;
                 }
             }
-            Plugin.LogHyper("TARGET-STEAL", "target=" + Plugin.Esc(parsed.Target) + " wantedNorm=" + wanted + " scanned=" + stealScanned + " containers=[" + string.Join(" | ", stealCandidates.ToArray()) + "] chosen=" + Plugin.ObjectState(best) + " chosenDist=" + Plugin.F(bestDist));
+            modmain.logh("TARGET-STEAL", "target=" + modmain.Esc(parsed.Target) + " wantedNorm=" + s + " scanned=" + n + " containers=[" + string.Join(" | ", stealCandidates.ToArray()) + "] chosen=" + modmain.objinfo(best) + " chosenDist=" + modmain.F(f1));
             if (best == null)
             {
-                Plugin.LogTask("steal", false, "container unresolved target=" + parsed.Target);
-                Plugin.LogNearbySnapshot("STEAL-UNRESOLVED-NEARBY", npc);
+                modmain.logtsk("steal", false, "container unresolved target=" + parsed.Target);
+                modmain.lognear("STEAL-UNRESOLVED-NEARBY", npc);
                 return;
             }
             npc.agentActive = true;
             npc.agentInteractions.GoHere(npc, GameController.gameController.playerAgent, best.tr.position);
             npc.assignedObject = best;
-            Plugin.LogHyper("TARGET-STEAL", "GoHere called job=" + npc.job + " assignedObject=" + Plugin.ObjectState(npc.assignedObject) + " npc=" + Plugin.AgentState(npc));
-            Plugin.Instance.StartCoroutine(StealHelper.LootWhenArrived(npc, best));
+            modmain.logh("TARGET-STEAL", "GoHere called job=" + npc.job + " assignedObject=" + modmain.objinfo(npc.assignedObject) + " npc=" + modmain.npcstate(npc));
+            modmain.Instance.StartCoroutine(stealthing.walkloot(npc, best));
         }
     }
 
-    public static class StealHelper
+    public static class stealthing
     {
-        public static IEnumerator LootWhenArrived(Agent npc, ObjectReal target, bool unlockOnly = false, bool lockpick = false)
+        public static IEnumerator walkloot(Agent npc, ObjectReal target, bool unlockOnly = false, bool lockpick = false)
         {
-            int gen = Plugin.QueueGenerations.ContainsKey(npc.agentID) ? Plugin.QueueGenerations[npc.agentID] : 0;
-            Plugin.LogHyper("LOOT", "LootWhenArrived begin target=" + Plugin.ObjectState(target) + " npc=" + Plugin.AgentState(npc));
-            float waited = 0f;
+            int gen = modmain.QueueGenerations.ContainsKey(npc.agentID) ? modmain.QueueGenerations[npc.agentID] : 0;
+            modmain.logh("LOOT", "LootWhenArrived begin target=" + modmain.objinfo(target) + " npc=" + modmain.npcstate(npc));
+            float f1 = 0f;
             Vector3 lastPos = npc.tr.position;
-            float stuckTime = 0f;
-            while (waited < 25f)
+            float f2 = 0f;
+            while (f1 < 25f)
             {
-                if (gen != 0 && (!Plugin.QueueGenerations.ContainsKey(npc.agentID) || Plugin.QueueGenerations[npc.agentID] != gen)) yield break;
-                if (target == null || target.destroyed) { Plugin.LogHyper("TARGET", "target broken/destroyed, call invalid, aborting"); yield break; }
+                if (gen != 0 && (!modmain.QueueGenerations.ContainsKey(npc.agentID) || modmain.QueueGenerations[npc.agentID] != gen)) yield break;
+                if (target == null || target.destroyed) { modmain.logh("TARGET", "target broken/destroyed, call invalid, aborting"); yield break; }
                 if (npc == null || npc.dead || target == null)
                 {
-                    Plugin.LogHyper("LOOT", "abort waited=" + Plugin.F(waited) + " npcNull=" + (npc == null) + " npcDead=" + (npc != null && npc.dead) + " targetNull=" + (target == null));
+                    modmain.logh("LOOT", "abort waited=" + modmain.F(f1) + " npcNull=" + (npc == null) + " npcDead=" + (npc != null && npc.dead) + " targetNull=" + (target == null));
                     yield break;
                 }
-                float lootDist = Vector2.Distance(npc.tr.position, target.tr.position);
-                float assignedDist = Vector2.Distance(npc.tr.position, npc.assignedPos);
-                if (Plugin.VerboseEnabled()) Plugin.LogHyper("LOOT-POLL", "waited=" + Plugin.F(waited) + "/25 dist=" + Plugin.F(lootDist) + " job=" + Plugin.Esc(npc.job) + " pos=" + npc.tr.position + " target=" + Plugin.ObjectState(target) + " goals{" + Plugin.GoalsState(npc) + "}");
-                if (lootDist < 1.4f || (assignedDist < 0.8f && lootDist < 2.2f))
+                float t1 = Vector2.Distance(npc.tr.position, target.tr.position);
+                float t2 = Vector2.Distance(npc.tr.position, npc.assignedPos);
+                if (modmain.verbon()) modmain.logh("LOOT-POLL", "waited=" + modmain.F(f1) + "/25 dist=" + modmain.F(t1) + " job=" + modmain.Esc(npc.job) + " pos=" + npc.tr.position + " target=" + modmain.objinfo(target) + " goals{" + modmain.goalsinfo(npc) + "}");
+                if (t1 < 1.4f || (t2 < 0.8f && t1 < 2.2f))
                 {
                     try
                     {
                         Door door = target as Door;
                         if (door != null && door.locked && lockpick)
                         {
-                            Plugin.LogHyper("LOOT", "lockpicking door, waiting for vanilla lockpick job");
+                            modmain.logh("LOOT", "lockpicking door, waiting for vanilla lockpick job");
                             yield break;
                         }
                         if (door != null && door.locked)
@@ -6472,8 +6509,8 @@ namespace SorLlmNpc
                             }
                             if (key == null)
                             {
-                                Plugin.TerminalUnlockFailures[npc.agentID] = "no matching key chunk=" + door.startingChunk + " sector=" + door.startingSector;
-                                Plugin.LogTask("unlock", false, "npc has no matching key for Door (" + door.GetInstanceID() + ") chunk=" + door.startingChunk + " sector=" + door.startingSector + " npcInv{" + Plugin.InventoryState(npc) + "}");
+                                modmain.TerminalUnlockFailures[npc.agentID] = "no matching key chunk=" + door.startingChunk + " sector=" + door.startingSector;
+                                modmain.logtsk("unlock", false, "npc has no matching key for Door (" + door.GetInstanceID() + ") chunk=" + door.startingChunk + " sector=" + door.startingSector + " npcInv{" + modmain.invinfo(npc) + "}");
                                 yield break;
                             }
                             npc.inventory.SubtractFromItemCount(key, 1);
@@ -6481,7 +6518,7 @@ namespace SorLlmNpc
                             door.noEntryCleared = true;
                             door.canComeIn = true;
                             door.OpenDoor(npc);
-                            Plugin.LogHyper("LOOT", "door unlocked with " + key.invItemName + " lockedAfter=" + door.locked);
+                            modmain.logh("LOOT", "door unlocked with " + key.invItemName + " lockedAfter=" + door.locked);
                         }
                         Safe safe = target as Safe;
                         if (safe != null && safe.locked && unlockOnly)
@@ -6493,22 +6530,22 @@ namespace SorLlmNpc
                             }
                             if (combo == null)
                             {
-                                Plugin.TerminalUnlockFailures[npc.agentID] = "no matching SafeCombination chunk=" + safe.startingChunk;
-                                Plugin.LogTask("unlock", false, "npc has no matching SafeCombination for Safe (" + safe.GetInstanceID() + ") chunk=" + safe.startingChunk + " npcInv{" + Plugin.InventoryState(npc) + "}");
+                                modmain.TerminalUnlockFailures[npc.agentID] = "no matching SafeCombination chunk=" + safe.startingChunk;
+                                modmain.logtsk("unlock", false, "npc has no matching SafeCombination for Safe (" + safe.GetInstanceID() + ") chunk=" + safe.startingChunk + " npcInv{" + modmain.invinfo(npc) + "}");
                                 yield break;
                             }
                             npc.inventory.SubtractFromItemCount(combo, 1);
                             safe.locked = false;
                             safe.hackable = false;
-                            Plugin.LogHyper("LOOT", "safe unlocked with SafeCombination lockedAfter=" + safe.locked);
+                            modmain.logh("LOOT", "safe unlocked with SafeCombination lockedAfter=" + safe.locked);
                         }
                         else if (safe != null && safe.locked)
                         {
-                            Plugin.TerminalUnlockFailures[npc.agentID] = "safe locked, unlock first";
-                            Plugin.LogTask("steal", false, "Safe is locked, unlock first target=" + target.objectName + " (" + target.GetInstanceID() + ")");
+                            modmain.TerminalUnlockFailures[npc.agentID] = "safe locked, unlock first";
+                            modmain.logtsk("steal", false, "Safe is locked, unlock first target=" + target.objectName + " (" + target.GetInstanceID() + ")");
                             yield break;
                         }
-                        bool transferred = unlockOnly;
+                        bool ok1 = unlockOnly;
                         if (!unlockOnly && door == null && target.objectInvDatabase != null && target.objectInvDatabase.InvItemList != null)
                         {
                             List<InvItem> lootCopy = new List<InvItem>(target.objectInvDatabase.InvItemList);
@@ -6518,63 +6555,63 @@ namespace SorLlmNpc
                                 int lootCount = lootItem.invItemCount;
                                 if (!npc.inventory.hasEmptySlotForItem(lootItem))
                                 {
-                                    Plugin.LogHyper("LOOT", "npc inventory full, leaving " + lootItem.invItemName + " x" + lootCount + " in " + target.objectName);
+                                    modmain.logh("LOOT", "npc inventory full, leaving " + lootItem.invItemName + " x" + lootCount + " in " + target.objectName);
                                     continue;
                                 }
                                 InvItem lootAdded = npc.inventory.AddItem(lootItem.invItemName, lootCount, lootItem.contents, lootItem.chunks, lootItem.sectors, -1, true, false, 0, 0, false, lootItem.itemType, lootItem.isWeapon, lootItem.tiedToItemCode, lootItem.identifiedContents, lootItem.specificChunk, lootItem.specificSector, -1, lootItem.maxAmmo, lootItem.itemValue, false);
                                 if (lootAdded == null)
                                 {
-                                    Plugin.LogHyper("LOOT", "AddItem returned null, leaving " + lootItem.invItemName + " x" + lootCount + " in " + target.objectName + " (" + target.GetInstanceID() + ")");
+                                    modmain.logh("LOOT", "AddItem returned null, leaving " + lootItem.invItemName + " x" + lootCount + " in " + target.objectName + " (" + target.GetInstanceID() + ")");
                                     continue;
                                 }
                                 target.objectInvDatabase.SubtractFromItemCount(lootItem, lootCount);
-                                transferred = true;
-                                Plugin.LogHyper("LOOT", "transferred " + lootItem.invItemName + " x" + lootCount + " from " + target.objectName + " (" + target.GetInstanceID() + ")");
+                                ok1 = true;
+                                modmain.logh("LOOT", "transferred " + lootItem.invItemName + " x" + lootCount + " from " + target.objectName + " (" + target.GetInstanceID() + ")");
                             }
                         }
-                        if (!transferred)
+                        if (!ok1)
                         {
-                            Plugin.LogHyper("LOOT", "Interact begin npcInvBefore{" + Plugin.InventoryState(npc) + "}");
+                            modmain.logh("LOOT", "Interact begin npcInvBefore{" + modmain.invinfo(npc) + "}");
                             target.Interact(npc);
                         }
-                        Plugin.LogHyper("LOOT", "loot done transferred=" + transferred + " waited=" + Plugin.F(waited) + " npcInvAfter{" + Plugin.InventoryState(npc) + "} npc=" + Plugin.AgentState(npc));
+                        modmain.logh("LOOT", "loot done transferred=" + ok1 + " waited=" + modmain.F(f1) + " npcInvAfter{" + modmain.invinfo(npc) + "} npc=" + modmain.npcstate(npc));
                     }
                     catch (Exception ex)
                     {
-                        Plugin.Instance.LogWarning("Container loot failed: " + ex.Message);
-                        Plugin.LogError("LOOT", ex, "Interact target=" + Plugin.ObjectState(target));
+                        modmain.Instance.LogWarning("Container loot failed: " + ex.Message);
+                        modmain.LogError("LOOT", ex, "Interact target=" + modmain.objinfo(target));
                     }
                     yield break;
                 }
-                if (Vector2.Distance(npc.tr.position, lastPos) < 0.05f) stuckTime += 0.5f;
-                else { stuckTime = 0f; lastPos = npc.tr.position; }
-                if (stuckTime >= 3f)
+                if (Vector2.Distance(npc.tr.position, lastPos) < 0.05f) f2 += 0.5f;
+                else { f2 = 0f; lastPos = npc.tr.position; }
+                if (f2 >= 3f)
                 {
-                    stuckTime = 0f;
+                    f2 = 0f;
                     npc.agentActive = true;
                     npc.tempDontMove = false;
                     if (lockpick && target is Door) npc.agentInteractions.LockpickDoor(npc, GameController.gameController.playerAgent, target);
                     else npc.agentInteractions.GoHere(npc, GameController.gameController.playerAgent, target.tr.position);
-                    Plugin.LogHyper("LOOT", "stuck, path re-issued dist=" + Plugin.F(lootDist) + " target=" + Plugin.ObjectState(target) + " job=" + npc.job);
+                    modmain.logh("LOOT", "stuck, path re-issued dist=" + modmain.F(t1) + " target=" + modmain.objinfo(target) + " job=" + npc.job);
                 }
-                waited += 0.5f;
+                f1 += 0.5f;
                 yield return new WaitForSeconds(0.5f);
             }
-            Plugin.LogHyper("LOOT", "TIMEOUT 25s target=" + Plugin.ObjectState(target) + " npc=" + Plugin.AgentState(npc));
-            Plugin.LogNearbySnapshot("LOOT-TIMEOUT-NEARBY", npc);
+            modmain.logh("LOOT", "TIMEOUT 25s target=" + modmain.objinfo(target) + " npc=" + modmain.npcstate(npc));
+            modmain.lognear("LOOT-TIMEOUT-NEARBY", npc);
         }
 
-        public static IEnumerator InteractWhenArrived(Agent npc, ObjectReal target)
+        public static IEnumerator walkuse(Agent npc, ObjectReal target)
         {
-            int gen = Plugin.QueueGenerations.ContainsKey(npc.agentID) ? Plugin.QueueGenerations[npc.agentID] : 0;
-            Plugin.LogHyper("INTERACT", "begin target=" + Plugin.ObjectState(target) + " npc=" + Plugin.AgentState(npc));
-            float waited = 0f;
+            int gen = modmain.QueueGenerations.ContainsKey(npc.agentID) ? modmain.QueueGenerations[npc.agentID] : 0;
+            modmain.logh("INTERACT", "begin target=" + modmain.objinfo(target) + " npc=" + modmain.npcstate(npc));
+            float f1 = 0f;
             Vector3 lastPos = npc.tr.position;
-            float stuckTime = 0f;
-            while (waited < 25f)
+            float f2 = 0f;
+            while (f1 < 25f)
             {
-                if (gen != 0 && (!Plugin.QueueGenerations.ContainsKey(npc.agentID) || Plugin.QueueGenerations[npc.agentID] != gen)) yield break;
-                if (target == null || target.destroyed) { Plugin.LogHyper("TARGET", "target broken/destroyed, call invalid, aborting"); yield break; }
+                if (gen != 0 && (!modmain.QueueGenerations.ContainsKey(npc.agentID) || modmain.QueueGenerations[npc.agentID] != gen)) yield break;
+                if (target == null || target.destroyed) { modmain.logh("TARGET", "target broken/destroyed, call invalid, aborting"); yield break; }
                 if (npc == null || npc.dead || target == null) yield break;
                 float dist = Vector2.Distance(npc.tr.position, target.tr.position);
                 if (dist < 1.4f)
@@ -6589,36 +6626,36 @@ namespace SorLlmNpc
                         else if (interactDoor != null && !interactDoor.locked) interactDoor.OpenDoor(npc);
                         else target.Interact(npc);
                         if (npc.interactingAgent != null && npc.interactingAgent == GameController.gameController.playerAgent) npc.StopInteraction();
-                        Plugin.LogHyper("INTERACT", "done target=" + Plugin.ObjectState(target) + " waited=" + Plugin.F(waited));
+                        modmain.logh("INTERACT", "done target=" + modmain.objinfo(target) + " waited=" + modmain.F(f1));
                     }
-                    catch (Exception ex) { Plugin.LogError("INTERACT", ex, "Interact target=" + Plugin.ObjectState(target)); }
+                    catch (Exception ex) { modmain.LogError("INTERACT", ex, "Interact target=" + modmain.objinfo(target)); }
                     yield break;
                 }
-                if (Vector2.Distance(npc.tr.position, lastPos) < 0.05f) stuckTime += 0.5f;
-                else { stuckTime = 0f; lastPos = npc.tr.position; }
-                if (stuckTime >= 3f)
+                if (Vector2.Distance(npc.tr.position, lastPos) < 0.05f) f2 += 0.5f;
+                else { f2 = 0f; lastPos = npc.tr.position; }
+                if (f2 >= 3f)
                 {
-                    stuckTime = 0f;
+                    f2 = 0f;
                     npc.agentActive = true;
                     npc.agentInteractions.GoHere(npc, GameController.gameController.playerAgent, target.tr.position);
-                    Plugin.LogHyper("INTERACT", "stuck, GoHere re-issued dist=" + Plugin.F(dist) + " target=" + Plugin.ObjectState(target));
+                    modmain.logh("INTERACT", "stuck, GoHere re-issued dist=" + modmain.F(dist) + " target=" + modmain.objinfo(target));
                 }
-                waited += 0.5f;
+                f1 += 0.5f;
                 yield return new WaitForSeconds(0.5f);
             }
-            Plugin.LogHyper("INTERACT", "TIMEOUT target=" + Plugin.ObjectState(target));
+            modmain.logh("INTERACT", "TIMEOUT target=" + modmain.objinfo(target));
         }
     }
 
-    public static class OllamaClient
+    public static class tardai
     {
         public static string Chat(string baseUrl, string model, string prompt)
         {
             string url = baseUrl.TrimEnd('/') + "/api/chat";
-            string body = "{\"model\":\"" + JsonEscape(model) + "\",\"think\":false,\"stream\":false," +
+            string body = "{\"model\":\"" + jsesc(model) + "\",\"think\":false,\"stream\":false," +
                 "\"options\":{\"num_predict\":200,\"temperature\":0.8,\"repeat_penalty\":1.1}," +
-                "\"messages\":[{\"role\":\"user\",\"content\":\"" + JsonEscape(prompt) + "\"}]}";
-            Plugin.LogHyper("OLLAMA-CLIENT", "Chat url=" + url + " model=" + model + " promptChars=" + prompt.Length + " bodyChars=" + body.Length);
+                "\"messages\":[{\"role\":\"user\",\"content\":\"" + jsesc(prompt) + "\"}]}";
+            modmain.logh("OLLAMA-CLIENT", "Chat url=" + url + " model=" + model + " promptChars=" + prompt.Length + " bodyChars=" + body.Length);
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "POST";
             request.ContentType = "application/json";
@@ -6633,48 +6670,48 @@ namespace SorLlmNpc
             using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
             {
                 string json = reader.ReadToEnd();
-                Plugin.LogHyper("OLLAMA-CLIENT", "response status=" + response.StatusCode + " jsonChars=" + json.Length);
-                Plugin.LogHyperBlock("OLLAMA-RESPONSE", "full ollama json", json);
-                string extracted = ExtractContent(json);
-                Plugin.LogHyper("OLLAMA-CLIENT", "extracted null=" + (extracted == null) + " chars=" + (extracted != null ? extracted.Length : 0));
-                return extracted;
+                modmain.logh("OLLAMA-CLIENT", "response status=" + response.StatusCode + " jsonChars=" + json.Length);
+                modmain.loghb("OLLAMA-RESPONSE", "full ollama json", json);
+                string s = getjsonmsg(json);
+                modmain.logh("OLLAMA-CLIENT", "extracted null=" + (s == null) + " chars=" + (s != null ? s.Length : 0));
+                return s;
             }
         }
 
 
-        public static string ExtractContent(string json)
+        public static string getjsonmsg(string json)
         {
             if (json == null)
             {
-                Plugin.LogHyper("EXTRACT", "FAIL json null");
+                modmain.logh("EXTRACT", "FAIL json null");
                 return null;
             }
-            string marker = "\"content\"";
-            int start = json.IndexOf(marker, StringComparison.Ordinal);
-            if (start >= 0)
+            string s = "\"content\"";
+            int n = json.IndexOf(s, StringComparison.Ordinal);
+            if (n >= 0)
             {
-                int colon = json.IndexOf(':', start + marker.Length);
-                int valueStart = colon >= 0 ? colon + 1 : -1;
-                while (valueStart >= 0 && valueStart < json.Length && char.IsWhiteSpace(json[valueStart])) valueStart++;
-                if (valueStart < 0 || valueStart >= json.Length || json[valueStart] != '"')
+                int n1 = json.IndexOf(':', n + s.Length);
+                int n2 = n1 >= 0 ? n1 + 1 : -1;
+                while (n2 >= 0 && n2 < json.Length && char.IsWhiteSpace(json[n2])) n2++;
+                if (n2 < 0 || n2 >= json.Length || json[n2] != '"')
                 {
-                    Plugin.LogHyper("EXTRACT", "FAIL content value is not a string");
+                    modmain.logh("EXTRACT", "FAIL content value is not a string");
                     return null;
                 }
-                int quote = valueStart;
-                start = quote >= 0 ? quote - marker.Length : -1;
-                marker = "\"content\":\"";
-                if (start >= 0 && json.Substring(quote, 1) == "\"") start = quote - (marker.Length - 1);
+                int num = n2;
+                n = num >= 0 ? num - s.Length : -1;
+                s = "\"content\":\"";
+                if (n >= 0 && json.Substring(num, 1) == "\"") n = num - (s.Length - 1);
             }
-            Plugin.LogHyper("EXTRACT", "jsonChars=" + json.Length + " contentMarkerIndex=" + start);
-            if (start < 0)
+            modmain.logh("EXTRACT", "jsonChars=" + json.Length + " contentMarkerIndex=" + n);
+            if (n < 0)
             {
-                Plugin.LogHyperBlock("EXTRACT-FAIL-JSON", "json with no content marker", json);
+                modmain.loghb("EXTRACT-FAIL-JSON", "json with no content marker", json);
                 return null;
             }
-            start += marker.Length;
+            n += s.Length;
             StringBuilder sb = new StringBuilder();
-            for (int i = start; i < json.Length; i++)
+            for (int i = n; i < json.Length; i++)
             {
                 char c = json[i];
                 if (c == '\\' && i + 1 < json.Length)
@@ -6705,12 +6742,12 @@ namespace SorLlmNpc
                 }
             }
             string extracted = sb.ToString();
-            Plugin.LogHyper("EXTRACT", "extracted chars=" + extracted.Length);
-            Plugin.LogHyperBlock("EXTRACTED", "extracted content", extracted);
+            modmain.logh("EXTRACT", "extracted chars=" + extracted.Length);
+            modmain.loghb("EXTRACTED", "extracted content", extracted);
             return extracted;
         }
 
-        public static string JsonEscape(string text)
+        public static string jsesc(string text)
         {
             StringBuilder sb = new StringBuilder();
             foreach (char c in text)
